@@ -456,3 +456,43 @@ a {
     font-size: 13px;
   }
 }
+/* COMPLETE ORDER BUTTON */
+
+.order-action-area {
+  margin-top: 13px;
+}
+
+.complete-order-button {
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: var(--green);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.complete-order-button:active {
+  background: var(--dark-green);
+}
+
+.complete-order-button:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.complete-order-button.completed-button {
+  background: #e6f7ed;
+  color: #087f43;
+  border: 1px solid #b9e5c9;
+  opacity: 1;
+}
+
+.complete-order-button.cancelled-button {
+  background: #fff0ed;
+  color: #c3422e;
+  border: 1px solid #f3c8c0;
+  opacity: 1;
+}

@@ -102,6 +102,82 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(account.id).trim() || null;
   }
 
+    /* =========================
+     COMPLETE ORDER REQUEST
+  ========================= */
+
+  async function completeOrder(order, button) {
+    if (button.disabled) return;
+
+    const accountId = getAccountId();
+
+    if (!accountId) {
+      alert("Please sign in to continue.");
+      return;
+    }
+
+    const originalText = button.textContent;
+
+    button.disabled = true;
+    button.textContent = "Completing...";
+
+    try {
+      const response = await fetch(
+        `${API_URL.replace(/\/$/, "")}/domkings`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            action: "complete_order",
+
+            account_id: accountId,
+
+            order_id: order.id,
+
+            product_id: order.product_id,
+            product_name: order.product_name,
+            product_image: order.product_image,
+            unit_price: order.unit_price,
+            quantity: order.quantity
+          })
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to complete this order."
+        );
+      }
+
+      button.textContent = "Order Completed";
+      button.classList.add("completed-button");
+
+      const statusBadge = button
+        .closest(".order-card")
+        ?.querySelector(".order-status");
+
+      if (statusBadge) {
+        statusBadge.textContent = "completed";
+        statusBadge.className =
+          "order-status status-completed";
+      }
+
+      alert("Your order has been completed successfully.");
+
+    } catch (error) {
+      console.error("Complete order error:", error);
+
+      alert(error.message || "Something went wrong.");
+
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+
   /* =========================
      HELPERS
   ========================= */
@@ -205,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateOrderCount();
   }
 
-  /* =========================
+    /* =========================
      CREATE ORDER CARD
   ========================= */
 
@@ -249,7 +325,6 @@ document.addEventListener("DOMContentLoaded", () => {
     image.className = "order-product-image";
     image.alt = order.product_name || "Ordered product";
     image.loading = "lazy";
-
     image.src = order.product_image || "";
 
     image.addEventListener("error", () => {
@@ -307,7 +382,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
     bottom.append(quantityText, total);
 
-    card.append(top, product, bottom);
+    /* COMPLETE ORDER BUTTON */
+
+    const actionArea = createElement(
+      "div",
+      "order-action-area"
+    );
+
+    const completeButton = createElement(
+      "button",
+      "complete-order-button",
+      status === "completed"
+        ? "Order Completed"
+        : "Complete Order"
+    );
+
+    completeButton.type = "button";
+
+    if (
+      status === "completed" ||
+      status === "cancelled"
+    ) {
+      completeButton.disabled = true;
+
+      if (status === "completed") {
+        completeButton.classList.add("completed-button");
+      } else {
+        completeButton.textContent = "Order Cancelled";
+        completeButton.classList.add("cancelled-button");
+      }
+    } else {
+      completeButton.addEventListener("click", () => {
+        completeOrder(order, completeButton);
+      });
+    }
+
+    actionArea.appendChild(completeButton);
+
+    card.append(
+      top,
+      product,
+      bottom,
+      actionArea
+    );
 
     return card;
   }
