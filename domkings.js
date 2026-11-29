@@ -1,6 +1,6 @@
 
 /* DOMKINGS ENTERPRISE
-   Homepage and backend integration
+   Homepage, search, pagination and backend integration
 */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -17,11 +17,92 @@ document.addEventListener("DOMContentLoaded", () => {
   const chargerFilters = document.getElementById("charger-filters");
   const chargerButtons = document.querySelectorAll("[data-charger-kind]");
 
+  const PRODUCTS_PER_PAGE = 20;
+  const STORAGE_KEY = "viewing-domkings-products";
+
   const state = {
     products: [],
     selectedType: "all",
-    selectedChargerKind: "all"
+    selectedChargerKind: "all",
+    searchTerm: "",
+    currentPage: 1,
+    totalPages: 1
   };
+
+  /* =========================
+     CREATE SEARCH AND PAGINATION
+  ========================= */
+
+  let searchInput = null;
+  let paginationContainer = null;
+  let previousButton = null;
+  let nextButton = null;
+  let pageInfo = null;
+
+  function createSearchAndPagination() {
+    if (!productGrid) return;
+
+    const searchWrapper = document.createElement("div");
+    searchWrapper.className = "product-search-wrap";
+
+    searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "product-search-input";
+    searchInput.placeholder = "Search power banks, chargers...";
+    searchInput.setAttribute("aria-label", "Search products");
+
+    searchWrapper.appendChild(searchInput);
+    productGrid.parentNode.insertBefore(searchWrapper, productGrid);
+
+    paginationContainer = document.createElement("div");
+    paginationContainer.className = "product-pagination";
+    paginationContainer.hidden = true;
+
+    previousButton = document.createElement("button");
+    previousButton.type = "button";
+    previousButton.className = "pagination-btn";
+    previousButton.textContent = "Previous";
+
+    pageInfo = document.createElement("span");
+    pageInfo.className = "pagination-info";
+
+    nextButton = document.createElement("button");
+    nextButton.type = "button";
+    nextButton.className = "pagination-btn";
+    nextButton.textContent = "Next";
+
+    paginationContainer.append(
+      previousButton,
+      pageInfo,
+      nextButton
+    );
+
+    productGrid.insertAdjacentElement(
+      "afterend",
+      paginationContainer
+    );
+
+    searchInput.addEventListener("input", () => {
+      state.searchTerm = searchInput.value.trim().toLowerCase();
+      renderProducts();
+    });
+
+    previousButton.addEventListener("click", () => {
+      if (state.currentPage <= 1) return;
+
+      state.currentPage--;
+      loadProducts();
+    });
+
+    nextButton.addEventListener("click", () => {
+      if (state.currentPage >= state.totalPages) return;
+
+      state.currentPage++;
+      loadProducts();
+    });
+  }
+
+  createSearchAndPagination();
 
   /* =========================
      GREETING
@@ -162,12 +243,47 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =========================
+     OPEN PRODUCT
+  ========================= */
+
+  function openProduct(product) {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(product)
+      );
+
+      window.location.href = "/domkings-buy";
+    } catch (error) {
+      console.error("DOMKINGS: Could not save product:", error);
+      alert("Unable to open this product. Please try again.");
+    }
+  }
+
+  /* =========================
      PRODUCT CARD
   ========================= */
 
   function createProductCard(product) {
     const card = document.createElement("article");
     card.className = "product-card";
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute(
+      "aria-label",
+      `View ${getProductName(product)}`
+    );
+
+    card.addEventListener("click", () => {
+      openProduct(product);
+    });
+
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openProduct(product);
+      }
+    });
 
     const imageUrl = getProductImage(product);
 
@@ -247,14 +363,57 @@ document.addEventListener("DOMContentLoaded", () => {
         state.selectedType === "charger" &&
         state.selectedChargerKind !== "all"
       ) {
-        return (
-          getChargerKind(product) ===
+        if (
+          getChargerKind(product) !==
           state.selectedChargerKind
-        );
+        ) {
+          return false;
+        }
+      }
+
+      if (state.searchTerm) {
+        const searchableText = [
+          getProductName(product),
+          product.description,
+          product.brand,
+          product.capacity,
+          product.color,
+          product.type,
+          product.chargerType,
+          product.charger_type
+        ].join(" ").toLowerCase();
+
+        if (!searchableText.includes(state.searchTerm)) {
+          return false;
+        }
       }
 
       return true;
     });
+  }
+
+  /* =========================
+     PAGINATION DISPLAY
+  ========================= */
+
+  function updatePagination() {
+    if (!paginationContainer) return;
+
+    paginationContainer.hidden = state.totalPages <= 1;
+
+    if (pageInfo) {
+      pageInfo.textContent =
+        `Page ${state.currentPage} of ${state.totalPages}`;
+    }
+
+    if (previousButton) {
+      previousButton.disabled = state.currentPage <= 1;
+    }
+
+    if (nextButton) {
+      nextButton.disabled =
+        state.currentPage >= state.totalPages;
+    }
   }
 
   /* =========================
@@ -270,12 +429,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (products.length === 0) {
       if (emptyMessage) {
-        emptyMessage.textContent =
-          "No products found in this category.";
+        emptyMessage.textContent = state.searchTerm
+          ? "No products match your search."
+          : "No products found in this category.";
+
         emptyMessage.hidden = false;
       }
 
       productGrid.setAttribute("aria-busy", "false");
+      updatePagination();
       return;
     }
 
@@ -291,6 +453,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     productGrid.appendChild(fragment);
     productGrid.setAttribute("aria-busy", "false");
+
+    updatePagination();
   }
 
   /* =========================
@@ -408,6 +572,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* =========================
      LOAD PRODUCTS FROM BACKEND
+     20 PRODUCTS PER PAGE
   ========================= */
 
   async function loadProducts() {
@@ -433,7 +598,9 @@ document.addEventListener("DOMContentLoaded", () => {
           },
 
           body: JSON.stringify({
-            action: "load_products"
+            action: "load_products",
+            page: state.currentPage,
+            limit: PRODUCTS_PER_PAGE
           })
         }
       );
@@ -459,12 +626,25 @@ document.addEventListener("DOMContentLoaded", () => {
         )
       );
 
+      const pagination = data.pagination || {};
+
+      state.totalPages = Math.max(
+        1,
+        Number(pagination.totalPages) ||
+        Number(pagination.total_pages) ||
+        (state.products.length === PRODUCTS_PER_PAGE
+          ? state.currentPage + 1
+          : state.currentPage)
+      );
+
       hideLoading();
       renderProducts();
 
       console.log(
         "DOMKINGS: Products loaded:",
-        state.products.length
+        state.products.length,
+        "Page:",
+        state.currentPage
       );
 
     } catch (error) {
