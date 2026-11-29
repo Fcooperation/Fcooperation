@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#16834a">
+
+  <title>Buy Product | DOMKINGS ENTERPRISE</title>
+
+  <link rel="stylesheet" href="domkings-buy.css">
+
+  <script src="config.js"></script>
+  <script src="domkings-buy.js" defer></script>
+</head>
+
+<body>
+
+  <header class="buy-header">
+    <a href="/domkings" class="back-button" aria-label="Go back">
+      <span>←</span>
+    </a>
+
+    <div class="header-brand">
+      <span class="brand-icon">D</span>
+      <div>
+        <h1>DOMKINGS</h1>
+        <p>ENTERPRISE</p>
+      </div>
+    </div>
+
+    <a href="/domkings-order" class="orders-link">
+      Orders
+    </a>
+  </header>
+
+  <main class="buy-container">
+
+    <div id="product-loading" class="loading-state">
+      Loading product...
+    </div>
+
+    <div id="product-error" class="error-state" hidden>
+      <div class="error-icon">!</div>
+      <h2>Product unavailable</h2>
+      <p id="error-text">
+        We couldn't find the selected product.
+      </p>
+
+      <a href="/domkings" class="primary-link">
+        Browse products
+      </a>
+    </div>
+
+    <section id="product-section" hidden>
+
+      <!-- PRODUCT IMAGE -->
+
+      <div class="product-image-section">
+
+        <div class="image-badge">
+          PRODUCT IMAGE
+        </div>
+
+        <button
+          type="button"
+          class="zoom-button"
+          id="zoom-button"
+          aria-label="Zoom product image"
+        >
+          ⤢
+        </button>
+
+        <img
+          id="product-image"
+          class="main-product-image"
+          src=""
+          alt="Selected product"
+        >
+
+        <div id="image-placeholder" class="image-placeholder" hidden>
+          ⚡
+        </div>
+
+        <p class="zoom-hint">Tap image to zoom</p>
+
+      </div>
+
+      <!-- PRODUCT DETAILS -->
+
+      <div class="product-details">
+
+        <div class="product-category" id="product-category">
+          PRODUCT
+        </div>
+
+        <h2 id="product-name">Product name</h2>
+
+        <div class="product-price" id="product-price">
+          ₦0
+        </div>
+
+        <p class="product-description" id="product-description">
+          Product description
+        </p>
+
+        <div class="product-information">
+
+          <div class="information-item" id="brand-row" hidden>
+            <span>Brand</span>
+            <strong id="product-brand"></strong>
+          </div>
+
+          <div class="information-item" id="capacity-row" hidden>
+            <span>Capacity</span>
+            <strong id="product-capacity"></strong>
+          </div>
+
+          <div class="information-item" id="color-row" hidden>
+            <span>Colour</span>
+            <strong id="product-color"></strong>
+          </div>
+
+          <div class="information-item" id="charger-row" hidden>
+            <span>Charger type</span>
+            <strong id="product-charger-type"></strong>
+          </div>
+
+          <div class="information-item" id="stock-row" hidden>
+            <span>Availability</span>
+            <strong id="product-stock"></strong>
+          </div>
+
+        </div>
+
+        <!-- BUY BUTTON -->
+
+        <div class="buy-action-area" id="buy-action-area">
+
+          <button
+            type="button"
+            id="buy-button"
+            class="buy-button"
+          >
+            <span id="buy-button-text">Buy product</span>
+            <span id="buy-spinner" class="buy-spinner" hidden></span>
+          </button>
+
+          <p class="buy-note">
+            Your order will be submitted for processing.
+          </p>
+
+        </div>
+
+        <!-- ORDER SUCCESS -->
+
+        <div id="order-success" class="order-success" hidden>
+
+          <div class="success-icon">✓</div>
+
+          <h2>Order submitted!</h2>
+
+          <p>
+            Your product order has been submitted successfully.
+            You can view your order on your orders page.
+          </p>
+
+          <a href="/domkings-order" class="view-orders-button">
+            View My Orders
+          </a>
+
+          <a href="/domkings" class="continue-shopping">
+            Continue shopping
+          </a>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- IMAGE ZOOM MODAL -->
+
+  <div
+    id="image-modal"
+    class="image-modal"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-label="Zoomed product image"
+  >
+
+    <button
+      type="button"
+      id="close-modal"
+      class="close-modal"
+      aria-label="Close image"
+    >
+      ×
+    </button>
+
+    <img
+      id="zoomed-image"
+      class="zoomed-image"
+      src=""
+      alt="Zoomed product"
+    >
+
+    <p>Pinch or double-tap to zoom</p>
+
+  </div>
+
+  <footer class="buy-footer">
+    <p>© DOMKINGS ENTERPRISE</p>
+    <span>Quality accessories. Reliable service.</span>
+  </footer>
+
+</body>
+</html>
