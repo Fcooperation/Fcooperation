@@ -102,81 +102,86 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(account.id).trim() || null;
   }
 
-    /* =========================
-     COMPLETE ORDER REQUEST
-  ========================= */
+     /* =========================
+   COMPLETE ORDER - PAYSTACK
+========================= */
 
-  async function completeOrder(order, button) {
-    if (button.disabled) return;
+async function completeOrder(order, button) {
+  if (button.disabled) return;
 
-    const accountId = getAccountId();
+  const account = getAccount();
+  const accountId = getAccountId();
 
-    if (!accountId) {
-      alert("Please sign in to continue.");
-      return;
-    }
+  if (!accountId) {
+    alert("Please sign in to continue.");
+    return;
+  }
 
-    const originalText = button.textContent;
+  const email = String(account?.email || "").trim();
 
-    button.disabled = true;
-    button.textContent = "Completing...";
+  if (!email) {
+    alert("Your account email could not be found. Please sign in again.");
+    return;
+  }
+
+  if (!API_URL) {
+    alert("API configuration is missing.");
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Preparing payment...";
+
+  try {
+    const response = await fetch(
+      `${API_URL.replace(/\/$/, "")}/domkings`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "complete_order",
+          account_id: accountId,
+          email,
+          order_id: order.id
+        })
+      }
+    );
+
+    let result;
 
     try {
-      const response = await fetch(
-        `${API_URL.replace(/\/$/, "")}/domkings`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            action: "complete_order",
-
-            account_id: accountId,
-
-            order_id: order.id,
-
-            product_id: order.product_id,
-            product_name: order.product_name,
-            product_image: order.product_image,
-            unit_price: order.unit_price,
-            quantity: order.quantity
-          })
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Unable to complete this order."
-        );
-      }
-
-      button.textContent = "Order Completed";
-      button.classList.add("completed-button");
-
-      const statusBadge = button
-        .closest(".order-card")
-        ?.querySelector(".order-status");
-
-      if (statusBadge) {
-        statusBadge.textContent = "completed";
-        statusBadge.className =
-          "order-status status-completed";
-      }
-
-      alert("Your order has been completed successfully.");
-
-    } catch (error) {
-      console.error("Complete order error:", error);
-
-      alert(error.message || "Something went wrong.");
-
-      button.disabled = false;
-      button.textContent = originalText;
+      result = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
     }
+
+    if (
+      !response.ok ||
+      !result.success ||
+      !result.checkout_url
+    ) {
+      throw new Error(
+        result.message || "Unable to initialize payment."
+      );
+    }
+
+    // Save no payment-success state here.
+    // Paystack verification happens on the return page.
+    window.location.href = result.checkout_url;
+
+  } catch (error) {
+    console.error("DOMKINGS payment initialization error:", error);
+
+    alert(error.message || "Unable to start payment.");
+
+    button.disabled = false;
+    button.textContent = originalText;
   }
+}
 
   /* =========================
      HELPERS

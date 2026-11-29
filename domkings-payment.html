@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <meta
+    name="theme-color"
+    content="#087f43"
+  >
+
+  <title>DOMKINGS - Payment Status</title>
+
+  <link
+    rel="stylesheet"
+    href="domkings-payment.css"
+  >
+</head>
+
+<body>
+
+  <main class="payment-page">
+
+    <div class="payment-card">
+
+      <div
+        class="payment-icon loading"
+        id="payment-icon"
+      >
+        <span class="loader" id="payment-loader"></span>
+      </div>
+
+      <p class="brand-name">
+        DOMKINGS ENTERPRISE
+      </p>
+
+      <h1 id="payment-title">
+        Verifying Payment
+      </h1>
+
+      <p
+        class="payment-message"
+        id="payment-message"
+      >
+        Please wait while we confirm your payment with Paystack.
+      </p>
+
+      <div
+        class="payment-details"
+        id="payment-details"
+        hidden
+      >
+
+        <div class="detail-row">
+          <span>Payment reference</span>
+          <strong id="payment-reference">-</strong>
+        </div>
+
+        <div class="detail-row">
+          <span>Payment status</span>
+          <strong id="payment-status">-</strong>
+        </div>
+
+        <div
+          class="detail-row"
+          id="order-id-row"
+          hidden
+        >
+          <span>Order number</span>
+          <strong id="order-id">-</strong>
+        </div>
+
+      </div>
+
+      <div
+        class="payment-actions"
+        id="payment-actions"
+        hidden
+      >
+
+        <a
+          href="/domkings-order"
+          class="primary-button"
+          id="orders-button"
+        >
+          View My Orders
+        </a>
+
+        <a
+          href="/domkings"
+          class="secondary-button"
+        >
+          Back to Store
+        </a>
+
+      </div>
+
+      <p class="security-note">
+        Your payment status is confirmed directly with Paystack.
+      </p>
+
+    </div>
+
+  </main>
+
+  <script src="config.js"></script>
+  <script src="domkings-payment.js"></script>
+
+</body>
+</html>
