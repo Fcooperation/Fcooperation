@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>My Orders | DOMKINGS ENTERPRISE</title>
+
+  <link rel="stylesheet" href="domkings-order.css">
+
+  <script src="config.js"></script>
+  <script src="domkings-order.js" defer></script>
+</head>
+
+<body>
+
+  <div class="page-container">
+
+    <!-- HEADER -->
+    <header class="page-header">
+      <div class="header-top">
+        <a href="/domkings" class="back-button" aria-label="Back to shop">
+          <span>‹</span>
+        </a>
+
+        <div class="header-title">
+          <h1>My Orders</h1>
+          <p>Track your DOMKINGS purchases</p>
+        </div>
+
+        <button id="refresh-orders" class="refresh-button"
+          aria-label="Refresh orders">
+          ↻
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <div class="section-heading">
+        <div>
+          <h2>Order History</h2>
+          <p>Your recent purchases</p>
+        </div>
+
+        <span class="order-count" id="order-count">0 orders</span>
+      </div>
+
+      <!-- LOADING -->
+      <div id="orders-loading" class="loading-state">
+        <div class="loader"></div>
+        <p>Loading your orders...</p>
+      </div>
+
+      <!-- ERROR -->
+      <div id="orders-error" class="message-state error-state" hidden>
+        <div class="message-icon">!</div>
+        <h3>Unable to load orders</h3>
+        <p id="error-text">Something went wrong.</p>
+        <button id="retry-orders" class="primary-button">
+          Try Again
+        </button>
+      </div>
+
+      <!-- EMPTY -->
+      <div id="orders-empty" class="message-state empty-state" hidden>
+        <div class="empty-icon">▤</div>
+        <h3>No orders yet</h3>
+        <p>Your purchases will appear here when you place an order.</p>
+
+        <a href="/domkings" class="primary-button">
+          Explore Products
+        </a>
+      </div>
+
+      <!-- ORDERS -->
+      <section id="orders-section" hidden>
+
+        <div id="orders-list" class="orders-list"></div>
+
+        <!-- LOAD MORE -->
+        <div id="load-more-area" class="load-more-area" hidden>
+          <button id="load-more-button" class="load-more-button">
+            <span id="load-more-text">See More Orders</span>
+            <span id="load-more-spinner" class="button-spinner" hidden></span>
+          </button>
+        </div>
+
+        <p id="all-orders-loaded" class="all-loaded-text" hidden>
+          You've reached the end of your orders.
+        </p>
+
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+
+      <a href="/domkings" class="nav-item">
+        <span class="nav-icon">⌂</span>
+        <span>Home</span>
+      </a>
+
+      <a href="/domkings-order" class="nav-item active">
+        <span class="nav-icon">▤</span>
+        <span>Orders</span>
+      </a>
+
+      <a href="/domkings-inbox" class="nav-item">
+        <span class="nav-icon">✉</span>
+        <span>Inbox</span>
+      </a>
+
+      <a href="/domkings-me" class="nav-item">
+        <span class="nav-icon">♙</span>
+        <span>Me</span>
+      </a>
+
+    </nav>
+
+  </div>
+
+</body>
+</html>

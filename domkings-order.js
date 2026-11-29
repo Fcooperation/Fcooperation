@@ -1,0 +1,519 @@
+/* DOMKINGS ENTERPRISE
+   Customer orders retrieval and pagination.
+*/
+
+document.addEventListener("DOMContentLoaded", () => {
+  "use strict";
+
+  /* =========================
+     CONFIGURATION
+  ========================= */
+
+  const API_URL = window.CONFIG?.API_URL;
+
+  const ORDERS_PER_PAGE = 20;
+
+  let currentPage = 1;
+  let hasMoreOrders = false;
+  let isLoading = false;
+  let totalOrdersLoaded = 0;
+
+  /* =========================
+     ELEMENTS
+  ========================= */
+
+  const ordersLoading =
+    document.getElementById("orders-loading");
+
+  const ordersError =
+    document.getElementById("orders-error");
+
+  const errorText =
+    document.getElementById("error-text");
+
+  const ordersEmpty =
+    document.getElementById("orders-empty");
+
+  const ordersSection =
+    document.getElementById("orders-section");
+
+  const ordersList =
+    document.getElementById("orders-list");
+
+  const orderCount =
+    document.getElementById("order-count");
+
+  const loadMoreArea =
+    document.getElementById("load-more-area");
+
+  const loadMoreButton =
+    document.getElementById("load-more-button");
+
+  const loadMoreText =
+    document.getElementById("load-more-text");
+
+  const loadMoreSpinner =
+    document.getElementById("load-more-spinner");
+
+  const allOrdersLoaded =
+    document.getElementById("all-orders-loaded");
+
+  const refreshButton =
+    document.getElementById("refresh-orders");
+
+  const retryButton =
+    document.getElementById("retry-orders");
+
+  /* =========================
+     ACCOUNT
+  ========================= */
+
+  function getAccount() {
+    if (
+      window.faccount &&
+      typeof window.faccount === "object"
+    ) {
+      return window.faccount;
+    }
+
+    try {
+      const storedAccount =
+        localStorage.getItem("faccount");
+
+      if (!storedAccount) {
+        return null;
+      }
+
+      return JSON.parse(storedAccount);
+
+    } catch (error) {
+      console.error("Account parsing error:", error);
+      return null;
+    }
+  }
+
+  function getAccountId() {
+    const account = getAccount();
+
+    if (!account || account.id === undefined || account.id === null) {
+      return null;
+    }
+
+    return String(account.id).trim() || null;
+  }
+
+  /* =========================
+     HELPERS
+  ========================= */
+
+  function formatPrice(price) {
+    const amount = Number(price);
+
+    if (!Number.isFinite(amount)) {
+      return "₦0";
+    }
+
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      maximumFractionDigits: 2
+    }).format(amount);
+  }
+
+  function formatDate(dateValue) {
+    if (!dateValue) {
+      return "Date unavailable";
+    }
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+      return "Date unavailable";
+    }
+
+    return date.toLocaleString("en-NG", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  }
+
+  function normalizeStatus(status) {
+    return String(status || "pending")
+      .trim()
+      .toLowerCase();
+  }
+
+  function createElement(tag, className, text) {
+    const element = document.createElement(tag);
+
+    if (className) {
+      element.className = className;
+    }
+
+    if (text !== undefined && text !== null) {
+      element.textContent = String(text);
+    }
+
+    return element;
+  }
+
+  /* =========================
+     UI STATES
+  ========================= */
+
+  function showInitialLoading() {
+    ordersLoading.hidden = true;
+    ordersError.hidden = true;
+    ordersEmpty.hidden = true;
+    ordersSection.hidden = true;
+
+    ordersLoading.hidden = false;
+  }
+
+  function showError(message) {
+    ordersLoading.hidden = true;
+    ordersError.hidden = false;
+
+    errorText.textContent =
+      message || "Something went wrong. Please try again.";
+
+    if (totalOrdersLoaded === 0) {
+      ordersSection.hidden = true;
+    }
+  }
+
+  function showEmpty() {
+    ordersLoading.hidden = true;
+    ordersError.hidden = true;
+    ordersEmpty.hidden = false;
+    ordersSection.hidden = true;
+  }
+
+  function updateOrderCount() {
+    orderCount.textContent =
+      `${totalOrdersLoaded} ${totalOrdersLoaded === 1 ? "order" : "orders"}`;
+  }
+
+  function updatePaginationUI() {
+    loadMoreArea.hidden = !hasMoreOrders;
+    allOrdersLoaded.hidden =
+      hasMoreOrders || totalOrdersLoaded === 0;
+
+    updateOrderCount();
+  }
+
+  /* =========================
+     CREATE ORDER CARD
+  ========================= */
+
+  function createOrderCard(order) {
+    const card = createElement("article", "order-card");
+
+    const top = createElement("div", "order-top");
+
+    const orderMeta = createElement("div", "order-meta");
+
+    const reference = createElement(
+      "p",
+      "order-reference",
+      `Order #${order.id ?? "N/A"}`
+    );
+
+    const date = createElement(
+      "p",
+      "order-date",
+      formatDate(order.created_at)
+    );
+
+    orderMeta.append(reference, date);
+
+    const status = normalizeStatus(order.status);
+
+    const statusBadge = createElement(
+      "span",
+      `order-status status-${status}`,
+      status
+    );
+
+    top.append(orderMeta, statusBadge);
+
+    /* PRODUCT */
+
+    const product = createElement("div", "order-product");
+
+    const image = document.createElement("img");
+
+    image.className = "order-product-image";
+    image.alt = order.product_name || "Ordered product";
+    image.loading = "lazy";
+
+    image.src = order.product_image || "";
+
+    image.addEventListener("error", () => {
+      image.style.visibility = "hidden";
+    });
+
+    const productInfo = createElement(
+      "div",
+      "order-product-info"
+    );
+
+    const productName = createElement(
+      "h3",
+      "",
+      order.product_name || "DOMKINGS Product"
+    );
+
+    const quantity = Number(order.quantity) || 1;
+
+    const unitPrice = createElement(
+      "p",
+      "",
+      `Unit price: ${formatPrice(order.unit_price)}`
+    );
+
+    const price = createElement(
+      "div",
+      "order-price",
+      formatPrice(Number(order.unit_price) * quantity)
+    );
+
+    productInfo.append(
+      productName,
+      unitPrice,
+      price
+    );
+
+    product.append(image, productInfo);
+
+    /* BOTTOM */
+
+    const bottom = createElement("div", "order-bottom");
+
+    const quantityText = createElement(
+      "span",
+      "order-quantity",
+      `Quantity: ${quantity}`
+    );
+
+    const total = createElement(
+      "span",
+      "order-total",
+      `Total: ${formatPrice(Number(order.unit_price) * quantity)}`
+    );
+
+    bottom.append(quantityText, total);
+
+    card.append(top, product, bottom);
+
+    return card;
+  }
+
+  /* =========================
+     RENDER ORDERS
+  ========================= */
+
+  function renderOrders(orders) {
+    if (!Array.isArray(orders)) {
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    orders.forEach(order => {
+      if (!order || typeof order !== "object") {
+        return;
+      }
+
+      fragment.appendChild(createOrderCard(order));
+      totalOrdersLoaded++;
+    });
+
+    ordersList.appendChild(fragment);
+
+    ordersSection.hidden = totalOrdersLoaded === 0;
+
+    updatePaginationUI();
+  }
+
+  /* =========================
+     LOAD ORDERS
+  ========================= */
+
+  async function loadOrders(options = {}) {
+    if (isLoading) {
+      return;
+    }
+
+    const reset = options.reset === true;
+
+    if (!API_URL) {
+      showError("API configuration is missing.");
+      return;
+    }
+
+    const accountId = getAccountId();
+
+    if (!accountId) {
+      showError("Please sign in to view your orders.");
+      return;
+    }
+
+    if (reset) {
+      currentPage = 1;
+      hasMoreOrders = false;
+      totalOrdersLoaded = 0;
+
+      ordersList.replaceChildren();
+
+      ordersError.hidden = true;
+      ordersEmpty.hidden = true;
+      ordersSection.hidden = true;
+
+      showInitialLoading();
+    }
+
+    isLoading = true;
+
+    if (!reset) {
+      loadMoreButton.disabled = true;
+      loadMoreText.textContent = "Loading...";
+      loadMoreSpinner.hidden = false;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL.replace(/\/$/, "")}/domkings`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            action: "retrieve_orders",
+            account_id: accountId,
+            page: currentPage,
+            limit: ORDERS_PER_PAGE
+          })
+        }
+      );
+
+      let result;
+
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Unable to retrieve your orders."
+        );
+      }
+
+      const orders = Array.isArray(result.orders)
+        ? result.orders
+        : [];
+
+      if (reset && orders.length === 0) {
+        showEmpty();
+
+        hasMoreOrders = false;
+        updatePaginationUI();
+
+        return;
+      }
+
+      renderOrders(orders);
+
+      /*
+        Expected backend response:
+
+        pagination: {
+          page: 1,
+          limit: 20,
+          has_more: true
+        }
+      */
+
+      hasMoreOrders =
+        result.pagination?.has_more === true;
+
+      if (orders.length === 0) {
+        hasMoreOrders = false;
+      }
+
+      if (hasMoreOrders) {
+        currentPage++;
+      }
+
+      updatePaginationUI();
+
+      if (totalOrdersLoaded === 0) {
+        showEmpty();
+      } else {
+        ordersLoading.hidden = true;
+        ordersError.hidden = true;
+        ordersEmpty.hidden = true;
+        ordersSection.hidden = false;
+      }
+
+    } catch (error) {
+      console.error("DOMKINGS orders error:", error);
+
+      if (reset || totalOrdersLoaded === 0) {
+        showError(error.message);
+      } else {
+        /*
+          Keep previously loaded orders visible
+          if loading another page fails.
+        */
+
+        showError(error.message);
+        ordersSection.hidden = false;
+      }
+
+    } finally {
+      isLoading = false;
+
+      loadMoreButton.disabled = false;
+      loadMoreText.textContent = "See More Orders";
+      loadMoreSpinner.hidden = true;
+
+      updatePaginationUI();
+    }
+  }
+
+  /* =========================
+     EVENTS
+  ========================= */
+
+  loadMoreButton.addEventListener("click", () => {
+    if (!isLoading && hasMoreOrders) {
+      loadOrders();
+    }
+  });
+
+  refreshButton.addEventListener("click", () => {
+    loadOrders({ reset: true });
+  });
+
+  retryButton.addEventListener("click", () => {
+    loadOrders({
+      reset: totalOrdersLoaded === 0
+    });
+  });
+
+  /* =========================
+     INITIAL LOAD
+  ========================= */
+
+  loadOrders({
+    reset: true
+  });
+
+});
