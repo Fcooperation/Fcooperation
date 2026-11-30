@@ -78,6 +78,33 @@
       <section id="orders-section" hidden>
 
         <div id="orders-list" class="orders-list"></div>
+        
+<section class="delivery-location-section">
+  <div class="delivery-location-heading">
+    <div>
+      <h2>Delivery Location</h2>
+      <p>Where should we deliver your order?</p>
+    </div>
+    <span class="location-icon">📍</span>
+  </div>
+
+  <label for="delivery-location">Your delivery address</label>
+
+  <textarea
+    id="delivery-location"
+    rows="3"
+    placeholder="Enter your delivery address"
+  >Shop12 Oseni Plaza beside New Age Plaza, Alaba International Market, Ojo-Lagos</textarea>
+
+  <button type="button" id="set-delivery-location">
+    Set Location
+  </button>
+
+  <p id="location-message" class="location-message">
+    Default location selected.
+  </p>
+</section>
+
 
         <!-- LOAD MORE -->
         <div id="load-more-area" class="load-more-area" hidden>

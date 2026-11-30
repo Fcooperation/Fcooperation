@@ -63,6 +63,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const retryButton =
     document.getElementById("retry-orders");
+  
+  const deliveryLocationInput =
+    document.getElementById("delivery-location");
+
+  const setLocationButton =
+    document.getElementById("set-delivery-location");
+
+  const locationMessage =
+    document.getElementById("location-message");
+
 
   /* =========================
      ACCOUNT
@@ -101,6 +111,112 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return String(account.id).trim() || null;
   }
+
+  
+/* =========================
+   SET DELIVERY LOCATION
+========================= */
+
+async function setDeliveryLocation() {
+  const accountId = getAccountId();
+
+  if (!accountId) {
+    alert("Please sign in to continue.");
+    return;
+  }
+
+  const location = String(
+    deliveryLocationInput?.value || ""
+  ).trim();
+
+  if (location.length < 5) {
+    locationMessage.textContent =
+      "Please enter a valid delivery address.";
+
+    locationMessage.className =
+      "location-message error";
+
+    return;
+  }
+
+  if (!API_URL) {
+    locationMessage.textContent =
+      "API configuration is missing.";
+
+    locationMessage.className =
+      "location-message error";
+
+    return;
+  }
+
+  const originalText = setLocationButton.textContent;
+
+  setLocationButton.disabled = true;
+  setLocationButton.textContent = "Sending...";
+
+  locationMessage.textContent =
+    "Sending your location to the server...";
+
+  locationMessage.className = "location-message";
+
+  try {
+    const response = await fetch(
+      `${API_URL.replace(/\/$/, "")}/domkings`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "set_delivery_location",
+          account_id: accountId,
+          delivery_location: location
+        })
+      }
+    );
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("Invalid server response.");
+    }
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Unable to set delivery location."
+      );
+    }
+
+    locationMessage.textContent =
+      result.message || "Delivery location received successfully.";
+
+    locationMessage.className =
+      "location-message success";
+
+    // Keep the accepted address displayed.
+    deliveryLocationInput.value =
+      result.delivery_location || location;
+
+  } catch (error) {
+    console.error(
+      "DOMKINGS delivery location error:",
+      error
+    );
+
+    locationMessage.textContent =
+      error.message || "Unable to send delivery location.";
+
+    locationMessage.className =
+      "location-message error";
+
+  } finally {
+    setLocationButton.disabled = false;
+    setLocationButton.textContent = originalText;
+  }
+}
+
 
      /* =========================
    COMPLETE ORDER - PAYSTACK
@@ -629,6 +745,13 @@ async function completeOrder(order, button) {
       reset: totalOrdersLoaded === 0
     });
   });
+
+  
+  setLocationButton.addEventListener(
+    "click",
+    setDeliveryLocation
+  );
+
 
   /* =========================
      INITIAL LOAD
