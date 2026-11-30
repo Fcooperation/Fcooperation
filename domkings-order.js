@@ -63,8 +63,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const retryButton =
     document.getElementById("retry-orders");
-  
- 
 
   /* =========================
      ACCOUNT
@@ -104,11 +102,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(account.id).trim() || null;
   }
 
-
-     
-/* =========================
+     /* =========================
    COMPLETE ORDER - PAYSTACK
-   PRODUCT + DELIVERY + SERVICE
 ========================= */
 
 async function completeOrder(order, button) {
@@ -134,25 +129,10 @@ async function completeOrder(order, button) {
     return;
   }
 
-  if (!order.delivery_location?.trim()) {
-    alert("Please save your delivery location first.");
-    return;
-  }
-
   const originalText = button.textContent;
-  const card = button.closest(".order-card");
-
-  if (!card) {
-    alert("Unable to find this order.");
-    return;
-  }
 
   button.disabled = true;
-  button.textContent = "Calculating payment...";
-
-  const oldPanel = card.querySelector(".payment-breakdown");
-
-  if (oldPanel) oldPanel.remove();
+  button.textContent = "Preparing payment...";
 
   try {
     const response = await fetch(
@@ -179,177 +159,29 @@ async function completeOrder(order, button) {
       throw new Error("The server returned an invalid response.");
     }
 
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || "Unable to calculate payment."
-      );
-    }
-
-    const breakdown = result.payment_breakdown;
-
     if (
-      !breakdown ||
-      !Number.isFinite(Number(breakdown.product_total)) ||
-      !Number.isFinite(Number(breakdown.delivery_fee)) ||
-      !Number.isFinite(Number(breakdown.service_fee)) ||
-      !Number.isFinite(Number(breakdown.total)) ||
+      !response.ok ||
+      !result.success ||
       !result.checkout_url
     ) {
       throw new Error(
-        "The server returned incomplete payment information."
+        result.message || "Unable to initialize payment."
       );
     }
 
-    const productTotal = Number(breakdown.product_total);
-    const deliveryFee = Number(breakdown.delivery_fee);
-    const serviceFee = Number(breakdown.service_fee);
-    const finalTotal = Number(breakdown.total);
-
-    // Confirm that all charges add up correctly.
-    const calculatedTotal =
-      productTotal + deliveryFee + serviceFee;
-
-    if (
-      Math.round(calculatedTotal * 100) !==
-      Math.round(finalTotal * 100)
-    ) {
-      throw new Error(
-        "The payment breakdown is inconsistent. Please try again."
-      );
-    }
-
-    /* =========================
-       CREATE PAYMENT SUMMARY
-    ========================= */
-
-    const panel = createElement(
-      "div",
-      "payment-breakdown"
-    );
-
-    const heading = createElement(
-      "h4",
-      "",
-      "Payment Summary"
-    );
-
-    function addPaymentRow(label, amount, className = "") {
-      const row = createElement(
-        "div",
-        `payment-breakdown-row ${className}`
-      );
-
-      const name = createElement("span", "", label);
-
-      const value = createElement(
-        "strong",
-        "",
-        formatPrice(amount)
-      );
-
-      row.append(name, value);
-
-      return row;
-    }
-
-    const productRow = addPaymentRow(
-      "Product total",
-      productTotal
-    );
-
-    const deliveryRow = addPaymentRow(
-      "Delivery fee",
-      deliveryFee
-    );
-
-    const serviceRow = addPaymentRow(
-      "Service fee",
-      serviceFee
-    );
-
-    const divider = createElement(
-      "hr",
-      "payment-breakdown-divider"
-    );
-
-    const totalRow = addPaymentRow(
-      "Total to pay",
-      finalTotal,
-      "payment-breakdown-total"
-    );
-
-    const note = createElement(
-      "p",
-      "payment-breakdown-note",
-      "Your total includes the product price, delivery fee and service fee."
-    );
-
-    const proceedButton = createElement(
-      "button",
-      "proceed-payment-button",
-      `Proceed to Pay ${formatPrice(finalTotal)}`
-    );
-
-    proceedButton.type = "button";
-
-    const cancelButton = createElement(
-      "button",
-      "cancel-payment-button",
-      "Cancel"
-    );
-
-    cancelButton.type = "button";
-
-    cancelButton.addEventListener("click", () => {
-      panel.remove();
-    });
-
-    proceedButton.addEventListener("click", () => {
-      proceedButton.disabled = true;
-      cancelButton.disabled = true;
-
-      proceedButton.textContent =
-        "Redirecting to Paystack...";
-
-      window.location.href = result.checkout_url;
-    });
-
-    panel.append(
-      heading,
-      productRow,
-      deliveryRow,
-      serviceRow,
-      divider,
-      totalRow,
-      note,
-      proceedButton,
-      cancelButton
-    );
-
-    card.appendChild(panel);
-
-    panel.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest"
-    });
+    // Save no payment-success state here.
+    // Paystack verification happens on the return page.
+    window.location.href = result.checkout_url;
 
   } catch (error) {
-    console.error(
-      "DOMKINGS payment initialization error:",
-      error
-    );
+    console.error("DOMKINGS payment initialization error:", error);
 
-    alert(
-      error.message || "Unable to prepare payment."
-    );
+    alert(error.message || "Unable to start payment.");
 
-  } finally {
     button.disabled = false;
     button.textContent = originalText;
   }
 }
-
-
 
   /* =========================
      HELPERS
@@ -592,144 +424,12 @@ async function completeOrder(order, button) {
 
     actionArea.appendChild(completeButton);
 
-    
-/* DELIVERY LOCATION */
-
-const locationCard = createElement(
-  "div",
-  "delivery-location-section"
-);
-
-const locationHeading = createElement(
-  "h4",
-  "",
-  "📍 Delivery Location"
-);
-
-const locationDescription = createElement(
-  "p",
-  "",
-  "Where should this order be delivered?"
-);
-
-const locationInput = document.createElement("textarea");
-
-locationInput.className = "delivery-location-input";
-locationInput.rows = 2;
-locationInput.placeholder = "Enter delivery address";
-
-locationInput.value =
-  order.delivery_location ||
-  "Shop12 Oseni Plaza beside New Age Plaza, Alaba International Market, Ojo-Lagos";
-
-const locationButton = createElement(
-  "button",
-  "set-delivery-location",
-  "Set Location"
-);
-
-locationButton.type = "button";
-
-const locationMessage = createElement(
-  "p",
-  "location-message",
-  "Default location selected."
-);
-
-locationButton.addEventListener("click", async () => {
-  const accountId = getAccountId();
-
-  const location = locationInput.value.trim();
-
-  if (!accountId) {
-    alert("Please sign in to continue.");
-    return;
-  }
-
-  if (location.length < 5) {
-    locationMessage.textContent =
-      "Please enter a valid delivery address.";
-
-    locationMessage.className =
-      "location-message error";
-
-    return;
-  }
-
-  const originalText = locationButton.textContent;
-
-  locationButton.disabled = true;
-  locationButton.textContent = "Sending...";
-
-  locationMessage.textContent =
-    "Sending location to server...";
-
-  locationMessage.className = "location-message";
-
-  try {
-    const response = await fetch(
-      `${API_URL.replace(/\/$/, "")}/domkings`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          action: "set_delivery_location",
-          account_id: accountId,
-          order_id: order.id,
-          delivery_location: location
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(
-        result.message || "Unable to set delivery location."
-      );
-    }
-
-    order.delivery_location =
-      result.delivery_location || location;
-
-    locationMessage.textContent =
-      result.message || "Delivery location updated.";
-
-    locationMessage.className =
-      "location-message success";
-
-  } catch (error) {
-    console.error("Delivery location error:", error);
-
-    locationMessage.textContent = error.message;
-
-    locationMessage.className =
-      "location-message error";
-
-  } finally {
-    locationButton.disabled = false;
-    locationButton.textContent = originalText;
-  }
-});
-
-locationCard.append(
-  locationHeading,
-  locationDescription,
-  locationInput,
-  locationButton,
-  locationMessage
-);
-
-
     card.append(
-  top,
-  product,
-  bottom,
-  actionArea,
-  locationCard
-);
+      top,
+      product,
+      bottom,
+      actionArea
+    );
 
     return card;
   }
@@ -929,7 +629,6 @@ locationCard.append(
       reset: totalOrdersLoaded === 0
     });
   });
-
 
   /* =========================
      INITIAL LOAD
