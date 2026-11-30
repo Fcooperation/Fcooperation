@@ -105,8 +105,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 
-     /* =========================
+     
+/* =========================
    COMPLETE ORDER - PAYSTACK
+   SHOW PAYMENT BREAKDOWN
 ========================= */
 
 async function completeOrder(order, button) {
@@ -120,10 +122,14 @@ async function completeOrder(order, button) {
     return;
   }
 
-  const email = String(account?.email || "").trim();
+  const email = String(
+    account?.email || ""
+  ).trim();
 
   if (!email) {
-    alert("Your account email could not be found. Please sign in again.");
+    alert(
+      "Your account email could not be found. Please sign in again."
+    );
     return;
   }
 
@@ -132,10 +138,26 @@ async function completeOrder(order, button) {
     return;
   }
 
+  if (!order.delivery_location) {
+    alert("Please set your delivery location first.");
+    return;
+  }
+
   const originalText = button.textContent;
 
   button.disabled = true;
-  button.textContent = "Preparing payment...";
+  button.textContent = "Calculating payment...";
+
+  // Find this order's payment panel.
+  const card = button.closest(".order-card");
+
+  const oldPanel = card.querySelector(
+    ".payment-breakdown"
+  );
+
+  if (oldPanel) {
+    oldPanel.remove();
+  }
 
   try {
     const response = await fetch(
@@ -159,7 +181,9 @@ async function completeOrder(order, button) {
     try {
       result = await response.json();
     } catch {
-      throw new Error("The server returned an invalid response.");
+      throw new Error(
+        "The server returned an invalid response."
+      );
     }
 
     if (
@@ -168,23 +192,182 @@ async function completeOrder(order, button) {
       !result.checkout_url
     ) {
       throw new Error(
-        result.message || "Unable to initialize payment."
+        result.message ||
+        "Unable to calculate payment."
       );
     }
 
-    // Save no payment-success state here.
-    // Paystack verification happens on the return page.
-    window.location.href = result.checkout_url;
+    const breakdown = result.payment_breakdown;
+
+    if (
+      !breakdown ||
+      !Number.isFinite(Number(breakdown.product_total)) ||
+      !Number.isFinite(Number(breakdown.delivery_fee)) ||
+      !Number.isFinite(Number(breakdown.service_fee)) ||
+      !Number.isFinite(Number(breakdown.total))
+    ) {
+      throw new Error(
+        "The server returned an incomplete payment breakdown."
+      );
+    }
+
+    // Validate the breakdown is internally consistent.
+    const calculatedTotal =
+      Number(breakdown.product_total) +
+      Number(breakdown.delivery_fee) +
+      Number(breakdown.service_fee);
+
+    if (
+      Math.round(calculatedTotal) !==
+      Math.round(Number(breakdown.total))
+    ) {
+      throw new Error(
+        "Payment breakdown is inconsistent. Please try again."
+      );
+    }
+
+    /* =========================
+       CREATE PAYMENT PANEL
+    ========================= */
+
+    const panel = createElement(
+      "div",
+      "payment-breakdown"
+    );
+
+    const heading = createElement(
+      "h4",
+      "",
+      "Payment Summary"
+    );
+
+    function addPaymentRow(label, amount, className = "") {
+      const row = createElement(
+        "div",
+        `payment-breakdown-row ${className}`
+      );
+
+      const name = createElement(
+        "span",
+        "",
+        label
+      );
+
+      const value = createElement(
+        "strong",
+        "",
+        formatPrice(amount)
+      );
+
+      row.append(name, value);
+
+      return row;
+    }
+
+    const productRow = addPaymentRow(
+      "Product total",
+      breakdown.product_total
+    );
+
+    const deliveryRow = addPaymentRow(
+      "Delivery fee",
+      breakdown.delivery_fee
+    );
+
+    const serviceRow = addPaymentRow(
+      "Service fee",
+      breakdown.service_fee
+    );
+
+    const divider = createElement(
+      "hr",
+      "payment-breakdown-divider"
+    );
+
+    const totalRow = addPaymentRow(
+      "Total to pay",
+      breakdown.total,
+      "payment-breakdown-total"
+    );
+
+    const note = createElement(
+      "p",
+      "payment-breakdown-note",
+      "Please review your payment details before proceeding."
+    );
+
+    const proceedButton = createElement(
+      "button",
+      "proceed-payment-button",
+      `Proceed to Pay ${formatPrice(breakdown.total)}`
+    );
+
+    proceedButton.type = "button";
+
+    const cancelButton = createElement(
+      "button",
+      "cancel-payment-button",
+      "Cancel"
+    );
+
+    cancelButton.type = "button";
+
+    cancelButton.addEventListener("click", () => {
+      panel.remove();
+
+      button.disabled = false;
+      button.textContent = originalText;
+    });
+
+    proceedButton.addEventListener("click", () => {
+      // Paystack URL was generated using the
+      // backend-calculated total.
+      proceedButton.disabled = true;
+      proceedButton.textContent =
+        "Redirecting to Paystack...";
+
+      cancelButton.disabled = true;
+
+      window.location.href = result.checkout_url;
+    });
+
+    panel.append(
+      heading,
+      productRow,
+      deliveryRow,
+      serviceRow,
+      divider,
+      totalRow,
+      note,
+      proceedButton,
+      cancelButton
+    );
+
+    // Show the payment summary beneath this order.
+    card.appendChild(panel);
+
+    panel.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest"
+    });
 
   } catch (error) {
-    console.error("DOMKINGS payment initialization error:", error);
+    console.error(
+      "DOMKINGS payment initialization error:",
+      error
+    );
 
-    alert(error.message || "Unable to start payment.");
+    alert(
+      error.message ||
+      "Unable to prepare payment."
+    );
 
+  } finally {
     button.disabled = false;
     button.textContent = originalText;
   }
 }
+
 
   /* =========================
      HELPERS

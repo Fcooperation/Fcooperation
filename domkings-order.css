@@ -564,3 +564,90 @@ a {
 .location-message.error {
   color: #c62828;
 }
+
+
+/* =========================
+   PAYMENT BREAKDOWN
+========================= */
+
+.payment-breakdown {
+  margin-top: 16px;
+  padding: 16px;
+  background: #f5f9f5;
+  border: 1px solid #dce9dc;
+  border-radius: 12px;
+}
+
+.payment-breakdown h4 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #173d25;
+}
+
+.payment-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  font-size: 14px;
+  color: #444;
+}
+
+.payment-breakdown-row strong {
+  color: #222;
+  text-align: right;
+}
+
+.payment-breakdown-divider {
+  border: 0;
+  border-top: 1px solid #d5e2d5;
+  margin: 14px 0;
+}
+
+.payment-breakdown-total {
+  font-size: 16px;
+  font-weight: 800;
+  color: #176b35;
+}
+
+.payment-breakdown-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #667366;
+  margin: 12px 0;
+}
+
+.proceed-payment-button {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+  padding: 14px;
+  background: #16813b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.proceed-payment-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancel-payment-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  background: #fff;
+  color: #444;
+  cursor: pointer;
+}
+
+.payment-breakdown-error {
+  margin-top: 12px;
+  color: #b42318;
+  font-size: 13px;
+}
