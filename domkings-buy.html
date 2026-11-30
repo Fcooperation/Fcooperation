@@ -133,6 +133,31 @@
 
         </div>
 
+        <div class="quantity-section" id="quantity-section" hidden>
+  <label for="product-quantity">Quantity</label>
+
+  <div class="quantity-control">
+    <button type="button" id="quantity-minus" aria-label="Decrease quantity">
+      −
+    </button>
+
+    <input
+      type="number"
+      id="product-quantity"
+      value="1"
+      min="1"
+      step="1"
+      inputmode="numeric"
+    >
+
+    <button type="button" id="quantity-plus" aria-label="Increase quantity">
+      +
+    </button>
+  </div>
+
+  <p id="quantity-error" hidden></p>
+        </div>
+
         <!-- BUY BUTTON -->
 
         <div class="buy-action-area" id="buy-action-area">

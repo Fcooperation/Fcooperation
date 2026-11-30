@@ -484,3 +484,52 @@ body {
     padding: 21px 17px;
   }
 }
+
+.quantity-section {
+  margin: 20px 0;
+}
+
+.quantity-section label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quantity-control button {
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: #e8f5ed;
+  color: #168344;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quantity-control input {
+  width: 65px;
+  height: 42px;
+  border: 1px solid #d5e3da;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  outline: none;
+}
+
+.quantity-control input:focus {
+  border-color: #168344;
+}
+
+#quantity-error {
+  color: #d93025;
+  font-size: 13px;
+  margin-top: 8px;
+}

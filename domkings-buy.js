@@ -45,8 +45,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const zoomButton = document.getElementById("zoom-button");
   const closeModal = document.getElementById("close-modal");
 
+  const quantitySection = document.getElementById("quantity-section");
+const quantityInput = document.getElementById("product-quantity");
+const quantityMinus = document.getElementById("quantity-minus");
+const quantityPlus = document.getElementById("quantity-plus");
+const quantityError = document.getElementById("quantity-error");
+
   let selectedProduct = null;
   let isBuying = false;
+  let availableStock = 0;
 
   /* =========================
      HELPERS
@@ -189,6 +196,65 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =========================
+   PRODUCT QUANTITY
+========================= */
+
+function showQuantityError(message) {
+  quantityError.textContent = message;
+  quantityError.hidden = false;
+}
+
+function clearQuantityError() {
+  quantityError.textContent = "";
+  quantityError.hidden = true;
+}
+
+function updateQuantity(value) {
+  const quantity = Number(value);
+
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < 1
+  ) {
+    showQuantityError("Please enter a valid quantity.");
+    return false;
+  }
+
+  if (quantity > availableStock) {
+    showQuantityError(
+      `Only ${availableStock} item(s) are available.`
+    );
+    return false;
+  }
+
+  quantityInput.value = quantity;
+  clearQuantityError();
+
+  return true;
+}
+
+quantityMinus.addEventListener("click", () => {
+  const current = Number(quantityInput.value) || 1;
+
+  if (current > 1) {
+    updateQuantity(current - 1);
+  }
+});
+
+quantityPlus.addEventListener("click", () => {
+  const current = Number(quantityInput.value) || 1;
+  updateQuantity(current + 1);
+});
+
+quantityInput.addEventListener("input", () => {
+  clearQuantityError();
+});
+
+quantityInput.addEventListener("change", () => {
+  updateQuantity(quantityInput.value);
+});
+
+  /* =========================
      DISPLAY PRODUCT
   ========================= */
 
@@ -242,28 +308,38 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     if (
-      product.stock_quantity !== undefined &&
-      product.stock_quantity !== null
-    ) {
-      const stock = Number(product.stock_quantity);
+  product.stock_quantity !== undefined &&
+  product.stock_quantity !== null
+) {
+  availableStock = Math.max(
+    0,
+    Math.floor(Number(product.stock_quantity))
+  );
 
-      productStock.textContent =
-        stock > 0 ? `${stock} available` : "Out of stock";
+  productStock.textContent =
+    availableStock > 0
+      ? `${availableStock} available`
+      : "Out of stock";
 
-      stockRow.hidden = false;
+  stockRow.hidden = false;
 
-      if (stock <= 0) {
-        buyButton.disabled = true;
-        buyButtonText.textContent = "Out of stock";
-      }
-    } else {
-      stockRow.hidden = true;
-    }
+  quantityInput.value = 1;
+  quantityInput.max = availableStock;
 
-    loading.hidden = true;
-    errorSection.hidden = true;
-    productSection.hidden = false;
+  quantitySection.hidden = availableStock <= 0;
+
+  if (availableStock <= 0) {
+    buyButton.disabled = true;
+    buyButtonText.textContent = "Out of stock";
   }
+
+} else {
+  stockRow.hidden = true;
+  quantitySection.hidden = true;
+  availableStock = 0;
+  buyButton.disabled = true;
+  buyButtonText.textContent = "Stock unavailable";
+}
 
   /* =========================
      IMAGE ZOOM
@@ -348,13 +424,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (
-      selectedProduct.stock_quantity !== undefined &&
-      Number(selectedProduct.stock_quantity) <= 0
-    ) {
-      alert("Sorry, this product is out of stock.");
-      return;
-    }
+    const quantity = Number(quantityInput.value);
+
+if (availableStock <= 0) {
+  alert("Sorry, this product is out of stock.");
+  return;
+}
+
+if (!updateQuantity(quantity)) {
+  return;
+}
 
     setBuying(true);
 
@@ -370,10 +449,11 @@ document.addEventListener("DOMContentLoaded", () => {
           },
 
           body: JSON.stringify({
-            action: "order_products",
-            product_id: selectedProduct.id,
-            account_id: accountId
-          })
+  action: "order_products",
+  product_id: selectedProduct.id,
+  account_id: accountId,
+  quantity: quantity
+})
         }
       );
 
