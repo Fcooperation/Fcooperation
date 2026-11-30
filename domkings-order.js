@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
      
 /* =========================
    COMPLETE ORDER - PAYSTACK
-   SHOW PAYMENT BREAKDOWN
+   PRODUCT + DELIVERY + SERVICE
 ========================= */
 
 async function completeOrder(order, button) {
@@ -122,14 +122,10 @@ async function completeOrder(order, button) {
     return;
   }
 
-  const email = String(
-    account?.email || ""
-  ).trim();
+  const email = String(account?.email || "").trim();
 
   if (!email) {
-    alert(
-      "Your account email could not be found. Please sign in again."
-    );
+    alert("Your account email could not be found. Please sign in again.");
     return;
   }
 
@@ -138,26 +134,25 @@ async function completeOrder(order, button) {
     return;
   }
 
-  if (!order.delivery_location) {
-    alert("Please set your delivery location first.");
+  if (!order.delivery_location?.trim()) {
+    alert("Please save your delivery location first.");
     return;
   }
 
   const originalText = button.textContent;
+  const card = button.closest(".order-card");
+
+  if (!card) {
+    alert("Unable to find this order.");
+    return;
+  }
 
   button.disabled = true;
   button.textContent = "Calculating payment...";
 
-  // Find this order's payment panel.
-  const card = button.closest(".order-card");
+  const oldPanel = card.querySelector(".payment-breakdown");
 
-  const oldPanel = card.querySelector(
-    ".payment-breakdown"
-  );
-
-  if (oldPanel) {
-    oldPanel.remove();
-  }
+  if (oldPanel) oldPanel.remove();
 
   try {
     const response = await fetch(
@@ -181,19 +176,12 @@ async function completeOrder(order, button) {
     try {
       result = await response.json();
     } catch {
-      throw new Error(
-        "The server returned an invalid response."
-      );
+      throw new Error("The server returned an invalid response.");
     }
 
-    if (
-      !response.ok ||
-      !result.success ||
-      !result.checkout_url
-    ) {
+    if (!response.ok || !result.success) {
       throw new Error(
-        result.message ||
-        "Unable to calculate payment."
+        result.message || "Unable to calculate payment."
       );
     }
 
@@ -204,30 +192,34 @@ async function completeOrder(order, button) {
       !Number.isFinite(Number(breakdown.product_total)) ||
       !Number.isFinite(Number(breakdown.delivery_fee)) ||
       !Number.isFinite(Number(breakdown.service_fee)) ||
-      !Number.isFinite(Number(breakdown.total))
+      !Number.isFinite(Number(breakdown.total)) ||
+      !result.checkout_url
     ) {
       throw new Error(
-        "The server returned an incomplete payment breakdown."
+        "The server returned incomplete payment information."
       );
     }
 
-    // Validate the breakdown is internally consistent.
+    const productTotal = Number(breakdown.product_total);
+    const deliveryFee = Number(breakdown.delivery_fee);
+    const serviceFee = Number(breakdown.service_fee);
+    const finalTotal = Number(breakdown.total);
+
+    // Confirm that all charges add up correctly.
     const calculatedTotal =
-      Number(breakdown.product_total) +
-      Number(breakdown.delivery_fee) +
-      Number(breakdown.service_fee);
+      productTotal + deliveryFee + serviceFee;
 
     if (
-      Math.round(calculatedTotal) !==
-      Math.round(Number(breakdown.total))
+      Math.round(calculatedTotal * 100) !==
+      Math.round(finalTotal * 100)
     ) {
       throw new Error(
-        "Payment breakdown is inconsistent. Please try again."
+        "The payment breakdown is inconsistent. Please try again."
       );
     }
 
     /* =========================
-       CREATE PAYMENT PANEL
+       CREATE PAYMENT SUMMARY
     ========================= */
 
     const panel = createElement(
@@ -247,11 +239,7 @@ async function completeOrder(order, button) {
         `payment-breakdown-row ${className}`
       );
 
-      const name = createElement(
-        "span",
-        "",
-        label
-      );
+      const name = createElement("span", "", label);
 
       const value = createElement(
         "strong",
@@ -266,17 +254,17 @@ async function completeOrder(order, button) {
 
     const productRow = addPaymentRow(
       "Product total",
-      breakdown.product_total
+      productTotal
     );
 
     const deliveryRow = addPaymentRow(
       "Delivery fee",
-      breakdown.delivery_fee
+      deliveryFee
     );
 
     const serviceRow = addPaymentRow(
       "Service fee",
-      breakdown.service_fee
+      serviceFee
     );
 
     const divider = createElement(
@@ -286,20 +274,20 @@ async function completeOrder(order, button) {
 
     const totalRow = addPaymentRow(
       "Total to pay",
-      breakdown.total,
+      finalTotal,
       "payment-breakdown-total"
     );
 
     const note = createElement(
       "p",
       "payment-breakdown-note",
-      "Please review your payment details before proceeding."
+      "Your total includes the product price, delivery fee and service fee."
     );
 
     const proceedButton = createElement(
       "button",
       "proceed-payment-button",
-      `Proceed to Pay ${formatPrice(breakdown.total)}`
+      `Proceed to Pay ${formatPrice(finalTotal)}`
     );
 
     proceedButton.type = "button";
@@ -314,19 +302,14 @@ async function completeOrder(order, button) {
 
     cancelButton.addEventListener("click", () => {
       panel.remove();
-
-      button.disabled = false;
-      button.textContent = originalText;
     });
 
     proceedButton.addEventListener("click", () => {
-      // Paystack URL was generated using the
-      // backend-calculated total.
       proceedButton.disabled = true;
+      cancelButton.disabled = true;
+
       proceedButton.textContent =
         "Redirecting to Paystack...";
-
-      cancelButton.disabled = true;
 
       window.location.href = result.checkout_url;
     });
@@ -343,7 +326,6 @@ async function completeOrder(order, button) {
       cancelButton
     );
 
-    // Show the payment summary beneath this order.
     card.appendChild(panel);
 
     panel.scrollIntoView({
@@ -358,8 +340,7 @@ async function completeOrder(order, button) {
     );
 
     alert(
-      error.message ||
-      "Unable to prepare payment."
+      error.message || "Unable to prepare payment."
     );
 
   } finally {
@@ -367,6 +348,7 @@ async function completeOrder(order, button) {
     button.textContent = originalText;
   }
 }
+
 
 
   /* =========================
