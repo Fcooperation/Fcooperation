@@ -498,86 +498,63 @@ a {
 }
 
 
-/* DELIVERY LOCATION */
+
+/* INDIVIDUAL ORDER DELIVERY LOCATION */
 
 .delivery-location-section {
-  background: #ffffff;
-  border: 1px solid #e8eeea;
-  border-radius: 14px;
-  padding: 18px;
-  margin-bottom: 24px;
+  background: #f7fbf8;
+  border: 1px solid #dcebe1;
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 14px;
 }
 
-.delivery-location-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.delivery-location-heading h2 {
-  font-size: 17px;
-  color: #17221b;
+.delivery-location-section h4 {
+  color: #056536;
+  font-size: 14px;
   margin: 0 0 5px;
 }
 
-.delivery-location-heading p {
-  font-size: 13px;
+.delivery-location-section p {
+  font-size: 12px;
   color: #77827b;
-  margin: 0;
+  margin: 0 0 10px;
 }
 
-.location-icon {
-  font-size: 23px;
-}
-
-.delivery-location-section label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  color: #17221b;
-}
-
-#delivery-location {
+.delivery-location-input {
   width: 100%;
-  min-height: 85px;
-  resize: vertical;
-  padding: 12px;
-  border: 1px solid #dce5df;
-  border-radius: 9px;
-  font: inherit;
-  font-size: 14px;
-  outline: none;
   box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
 }
 
-#delivery-location:focus {
+.delivery-location-input:focus {
   border-color: #087f43;
 }
 
-#set-delivery-location {
+.set-delivery-location {
   width: 100%;
-  margin-top: 12px;
-  padding: 13px;
-  border: none;
-  border-radius: 9px;
+  margin-top: 10px;
+  padding: 11px;
   background: #087f43;
-  color: #ffffff;
-  font-size: 14px;
+  color: white;
+  border: none;
+  border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
 }
 
-#set-delivery-location:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.set-delivery-location:disabled {
+  opacity: 0.6;
 }
 
-.location-message {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: #77827b;
+.delivery-location-section .location-message {
+  margin: 9px 0 0;
 }
 
 .location-message.success {

@@ -540,12 +540,144 @@ async function completeOrder(order, button) {
 
     actionArea.appendChild(completeButton);
 
-    card.append(
-      top,
-      product,
-      bottom,
-      actionArea
+    
+/* DELIVERY LOCATION */
+
+const locationCard = createElement(
+  "div",
+  "delivery-location-section"
+);
+
+const locationHeading = createElement(
+  "h4",
+  "",
+  "📍 Delivery Location"
+);
+
+const locationDescription = createElement(
+  "p",
+  "",
+  "Where should this order be delivered?"
+);
+
+const locationInput = document.createElement("textarea");
+
+locationInput.className = "delivery-location-input";
+locationInput.rows = 2;
+locationInput.placeholder = "Enter delivery address";
+
+locationInput.value =
+  order.delivery_location ||
+  "Shop12 Oseni Plaza beside New Age Plaza, Alaba International Market, Ojo-Lagos";
+
+const locationButton = createElement(
+  "button",
+  "set-delivery-location",
+  "Set Location"
+);
+
+locationButton.type = "button";
+
+const locationMessage = createElement(
+  "p",
+  "location-message",
+  "Default location selected."
+);
+
+locationButton.addEventListener("click", async () => {
+  const accountId = getAccountId();
+
+  const location = locationInput.value.trim();
+
+  if (!accountId) {
+    alert("Please sign in to continue.");
+    return;
+  }
+
+  if (location.length < 5) {
+    locationMessage.textContent =
+      "Please enter a valid delivery address.";
+
+    locationMessage.className =
+      "location-message error";
+
+    return;
+  }
+
+  const originalText = locationButton.textContent;
+
+  locationButton.disabled = true;
+  locationButton.textContent = "Sending...";
+
+  locationMessage.textContent =
+    "Sending location to server...";
+
+  locationMessage.className = "location-message";
+
+  try {
+    const response = await fetch(
+      `${API_URL.replace(/\/$/, "")}/domkings`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "set_delivery_location",
+          account_id: accountId,
+          order_id: order.id,
+          delivery_location: location
+        })
+      }
     );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Unable to set delivery location."
+      );
+    }
+
+    order.delivery_location =
+      result.delivery_location || location;
+
+    locationMessage.textContent =
+      result.message || "Delivery location updated.";
+
+    locationMessage.className =
+      "location-message success";
+
+  } catch (error) {
+    console.error("Delivery location error:", error);
+
+    locationMessage.textContent = error.message;
+
+    locationMessage.className =
+      "location-message error";
+
+  } finally {
+    locationButton.disabled = false;
+    locationButton.textContent = originalText;
+  }
+});
+
+locationCard.append(
+  locationHeading,
+  locationDescription,
+  locationInput,
+  locationButton,
+  locationMessage
+);
+
+
+    card.append(
+  top,
+  product,
+  bottom,
+  actionArea,
+  locationCard
+);
 
     return card;
   }
