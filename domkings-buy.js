@@ -340,6 +340,10 @@ quantityInput.addEventListener("change", () => {
   buyButton.disabled = true;
   buyButtonText.textContent = "Stock unavailable";
 }
+      loading.hidden = true;
+  errorSection.hidden = true;
+  productSection.hidden = false;
+}
 
   /* =========================
      IMAGE ZOOM
