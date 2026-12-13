@@ -4,133 +4,146 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="FCOOPERATION is building useful technology for Africa and beyond. Discover FStudy, our first product.">
-  <title>FCOOPERATION — Building What Matters</title>
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <title>FCOOPERATION — Building Useful Technology</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
 </head>
-<body id="top">
-  <header class="header">
-    <a class="wordmark" href="#top" aria-label="FCOOPERATION, back to top">
-      <img src="favicon.ico" alt="" class="brand-icon">
-      <span>FCOOPERATION</span>
-    </a>
+<body>
+  <header class="hero" id="top">
+    <div class="container">
+      <nav class="navbar" aria-label="Main navigation">
+        <a href="#top" class="logo" aria-label="FCOOPERATION home">
+          <span class="logo-box">F</span><span class="logo-text">FCOOPERATION</span>
+        </a>
+        <div class="menu-wrapper">
+          <button id="menuBtn" class="menu-btn" type="button" aria-label="Open navigation menu"
+            aria-expanded="false" aria-controls="menuDropdown">☰</button>
+          <div id="menuDropdown" class="dropdown">
+            <a href="/about">ABOUT</a>
+            <a href="/study">FSTUDY</a>
+            <div class="auth-links">
+              <a href="/login">Log in</a>
+              <a href="/signup" class="signup-btn">Sign up</a>
+            </div>
+          </div>
+        </div>
+      </nav>
 
-    <button class="menu-button" id="menuButton" aria-label="Open menu" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
+      <div class="hero-content">
+        <p class="eyebrow">MEANT FOR AFRICA. BUILT FOR EVERYWHERE.</p>
+        <h1>Building technology that makes everyday life better.</h1>
+        <p class="hero-description">
+          FCOOPERATION is an independent technology initiative focused on creating
+          useful digital products. We believe good technology should be accessible,
+          practical, and simple to use. Every product begins with a real need and
+          grows through learning, thoughtful design, and continuous improvement.
+        </p>
+        <a class="button button-dark" href="/study">Explore FStudy</a>
+      </div>
+    </div>
   </header>
 
-  <div class="menu-backdrop" id="menuBackdrop"></div>
-  <aside class="menu-panel" id="menuPanel" aria-hidden="true">
-    <div class="menu-heading">
-      <span>MENU</span>
-      <button class="menu-close" id="menuClose" aria-label="Close menu">×</button>
-    </div>
-    <nav class="menu-links" aria-label="Main navigation">
-      <a href="/about">About</a>
-      <a href="/study">FStudy</a>
-    </nav>
-    <div class="menu-bottom">
-      <div class="menu-account">
-        <a href="/signup">Sign up</a>
-        <span></span>
-        <a href="/login">Log in</a>
-      </div>
-      <p>Your next step starts here.</p>
-    </div>
-  </aside>
-
   <main>
-    <section class="opening content-width">
-      <p class="eyebrow">AN INDEPENDENT TECHNOLOGY INITIATIVE</p>
-      <h1>We are<br>FCOOPERATION.</h1>
-      <p class="opening-copy">
-        We build technology with purpose. We believe that useful ideas deserve to become real products, that problems deserve thoughtful solutions, and that the future should be something we actively create.
-      </p>
-      <p class="opening-copy secondary-copy">
-        FCOOPERATION is the foundation for that work. A growing technology initiative focused on creating digital experiences, solving everyday challenges and building products that can make a meaningful difference in Africa and beyond.
-      </p>
-      <a class="primary-button" href="/study">Discover our first product</a>
-    </section>
-
-    <section class="company-section content-width" id="about-company">
-      <p class="eyebrow">01 / WHO WE ARE</p>
-      <h2>Technology should do more than exist. It should make a difference.</h2>
-      <div class="text-columns">
-        <p>
-          FCOOPERATION was created around a simple belief: the best way to shape tomorrow is to start building today. We are interested in the possibilities of technology, but even more interested in what people can achieve when technology is made useful, accessible and relevant to their lives.
+    <section class="section vision-section">
+      <div class="container">
+        <p class="section-label">WHO WE ARE</p>
+        <h2 class="section-title">A simple idea. A bigger vision.</h2>
+        <p class="section-intro">
+          We are building a growing collection of digital products with one shared
+          purpose: making technology more useful to the people who rely on it.
+          Our starting point is Africa, but our ambition reaches beyond borders.
+          We want to create products that solve practical problems, open up
+          opportunities, and make the internet work better for everyone.
         </p>
-        <p>
-          Our work is driven by curiosity, learning, experimentation and the determination to turn ideas into working products. We are building with a long-term view, paying attention to real needs and improving through every experience.
-        </p>
+        <div class="text-block">
+          <h3>What guides us</h3>
+          <p>
+            We value usefulness over unnecessary complexity, thoughtful design
+            over decoration, and steady improvement over empty promises. We
+            build, learn from the people who use our products, and keep making
+            them better.
+          </p>
+        </div>
+        <div class="text-block">
+          <h3>Our mission</h3>
+          <p>
+            To create accessible digital experiences that help people learn,
+            connect, discover, and get things done — while contributing to a
+            stronger culture of technology creation in Africa.
+          </p>
+        </div>
       </div>
     </section>
 
-    <section class="vision-section">
-      <div class="content-width vision-inner">
-        <p class="eyebrow">02 / OUR DIRECTION</p>
-        <h2>Built with Africa in mind. Open to the world.</h2>
-        <p>
-          We believe Africa deserves technology that is not only built for it, but built with an understanding of its people, opportunities and everyday realities. Our ambition is to create products that begin by solving meaningful problems around us and have the potential to reach people everywhere.
+    <section class="section flagship-section">
+      <div class="container">
+        <p class="section-label">OUR FIRST PRODUCT</p>
+        <h2 class="section-title">Meet FStudy.</h2>
+        <p class="section-intro">
+          FStudy is the first major product in the FCOOPERATION ecosystem. It is
+          being built to make studying more organised, interactive, and
+          accessible for students.
         </p>
-        <p>
-          That ambition will take time, discipline and consistent work. We are not here to claim that the journey is complete. We are here to build, learn, improve and keep moving forward.
-        </p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <span class="feature-number">01</span>
+            <div><h3>Study resources</h3><p>Access learning materials and organised academic resources.</p></div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-number">02</span>
+            <div><h3>Learn from your notes</h3><p>Turn uploaded notes into summaries, explanations, and practice.</p></div>
+          </div>
+          <div class="feature-item">
+            <span class="feature-number">03</span>
+            <div><h3>AI-assisted learning</h3><p>Ask questions, revise topics, and test your understanding.</p></div>
+          </div>
+        </div>
+        <a class="button button-dark" href="/study">Visit FStudy</a>
       </div>
     </section>
 
-    <section class="product-section content-width" id="fstudy">
-      <p class="eyebrow">03 / INTRODUCING OUR FIRST PRODUCT</p>
-      <p class="product-kicker">MEET FSTUDY</p>
-      <h2>A better way to approach learning.</h2>
-      <p class="product-copy">
-        FStudy is the first product from FCOOPERATION. It is an educational platform created to bring students closer to the resources and tools they need throughout their academic journey.
-      </p>
-      <p class="product-copy">
-        Learning can become difficult when useful materials are scattered, explanations are hard to find and students have to manage too many different resources. FStudy is being developed to make that experience more connected and more useful.
-      </p>
-      <p class="product-copy">
-        From academic resources and study materials to AI-powered support for understanding notes, practising questions and exploring difficult topics, FStudy is designed to help students take a more active role in their learning.
-      </p>
-      <p class="product-copy">
-        It is a product we intend to keep improving. We want to listen to students, understand what they actually need and build an experience that earns a place in their everyday academic lives.
-      </p>
-      <a class="primary-button" href="/study">Explore FStudy</a>
-    </section>
-
-    <section class="beginning-section">
-      <div class="content-width beginning-inner">
-        <p class="eyebrow">04 / THE BEGINNING, NOT THE LIMIT</p>
-        <h2>FStudy is our first product. There is more to come.</h2>
-        <p>
-          FCOOPERATION is bigger than a single product. FStudy marks the beginning of our journey, not the full extent of what we intend to build. We have more ideas to explore, more problems to understand and more products to develop.
+    <section class="section future-section">
+      <div class="container">
+        <p class="section-label">WHAT COMES NEXT</p>
+        <h2 class="section-title">One product is only the beginning.</h2>
+        <p class="section-intro">
+          FStudy is our first step, not our final destination. More products and
+          improvements are part of the journey. As the ecosystem develops, each
+          new project will be guided by the same commitment to usefulness,
+          accessibility, and better digital experiences.
         </p>
-        <p>
-          Each product will have a purpose. Each one will be an opportunity to create something useful, learn from the people who use it and move the wider vision forward.
-        </p>
-        <p class="closing-statement">This is the first chapter of a much bigger story.</p>
+        <div class="text-block">
+          <h3>Growing with purpose</h3>
+          <p>
+            We are not building products just to increase a list. We want every
+            addition to have a clear reason to exist, solve a meaningful problem,
+            and contribute to the wider FCOOPERATION vision.
+          </p>
+        </div>
       </div>
     </section>
 
-    <section class="final-section content-width">
-      <p class="eyebrow">FCOOPERATION</p>
-      <h2>We are just getting started.</h2>
-      <p>
-        Explore the first product in our journey and see what we are working towards.
-      </p>
-      <a class="primary-button" href="/study">Visit FStudy</a>
+    <section class="cta-section">
+      <div class="container cta-inner">
+        <p class="section-label">GET STARTED</p>
+        <h2>Be part of what we're building.</h2>
+        <p>
+          Explore FStudy and follow the growth of the FCOOPERATION ecosystem.
+          This is where the journey begins.
+        </p>
+        <a class="button button-light" href="/study">Explore FStudy</a>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <a class="footer-home" href="#top" aria-label="FCOOPERATION, scroll to top">
-      <img src="favicon.ico" alt="" class="footer-icon">
-      <span>FCOOPERATION</span>
-    </a>
-    <p>Building useful technology, one product at a time.</p>
-    <small>© <span id="year"></span> FCOOPERATION. Meant for Africa.</small>
+    <div class="container">
+      <a href="#top" class="footer-logo" aria-label="Back to top">
+        <span class="footer-logo-box">F</span><span>FCOOPERATION</span>
+      </a>
+      <p class="footer-tagline">Meant for Africa. Built for everyone.</p>
+      <p class="footer-copy">© 2026 FCOOPERATION. All rights reserved.</p>
+    </div>
   </footer>
+  <script src="script.js"></script>
 </body>
 </html>

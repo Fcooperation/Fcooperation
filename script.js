@@ -1,39 +1,34 @@
-const menuButton = document.getElementById("menuButton");
-const menuClose = document.getElementById("menuClose");
-const menuBackdrop = document.getElementById("menuBackdrop");
-const menuPanel = document.getElementById("menuPanel");
+const menuBtn = document.getElementById("menuBtn");
+const dropdown = document.getElementById("menuDropdown");
 
-function openMenu() {
-  document.body.classList.add("menu-open");
-  menuButton?.setAttribute("aria-expanded", "true");
-  menuPanel?.setAttribute("aria-hidden", "false");
-}
+menuBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const isOpen = dropdown.classList.toggle("show");
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+});
 
-function closeMenu() {
-  document.body.classList.remove("menu-open");
-  menuButton?.setAttribute("aria-expanded", "false");
-  menuPanel?.setAttribute("aria-hidden", "true");
-}
-
-menuButton?.addEventListener("click", openMenu);
-menuClose?.addEventListener("click", closeMenu);
-menuBackdrop?.addEventListener("click", closeMenu);
+document.addEventListener("click", (event) => {
+  if (!menuBtn.contains(event.target) && !dropdown.contains(event.target)) {
+    dropdown.classList.remove("show");
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
+});
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeMenu();
+  if (event.key === "Escape") {
+    dropdown.classList.remove("show");
+    menuBtn.setAttribute("aria-expanded", "false");
+  }
 });
 
-menuPanel?.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", closeMenu);
-});
-
-document.querySelectorAll('a[href="#top"]').forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    closeMenu();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+dropdown.querySelectorAll("a").forEach((link) => {
+  link.addEventListener("click", () => {
+    dropdown.classList.remove("show");
+    menuBtn.setAttribute("aria-expanded", "false");
   });
 });
 
-const year = document.getElementById("year");
-if (year) year.textContent = new Date().getFullYear();
+document.querySelector(".footer-logo").addEventListener("click", (event) => {
+  event.preventDefault();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
