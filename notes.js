@@ -24,6 +24,204 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let selectedFiles = [];
 
+  
+  /* =========================
+     FSTUDY NOTIFICATIONS
+  ========================= */
+
+  let fstudySW = null;
+  let notificationTimer = null;
+
+  // Create notification controls
+  const notificationControls = document.createElement("div");
+
+  notificationControls.style.display = "flex";
+  notificationControls.style.flexWrap = "wrap";
+  notificationControls.style.gap = "10px";
+  notificationControls.style.margin = "15px 0";
+
+  const enableNotificationBtn = document.createElement("button");
+  enableNotificationBtn.type = "button";
+  enableNotificationBtn.textContent = "Enable Notifications";
+
+  const testNotificationBtn = document.createElement("button");
+  testNotificationBtn.type = "button";
+  testNotificationBtn.textContent = "Test 1-Minute Notification";
+  testNotificationBtn.disabled = true;
+
+  notificationControls.append(
+    enableNotificationBtn,
+    testNotificationBtn
+  );
+
+  generateBtn.parentElement.insertBefore(
+    notificationControls,
+    generateBtn
+  );
+
+  // Register the service worker
+  async function registerFstudySW() {
+
+    if (!("serviceWorker" in navigator)) {
+      throw new Error("This browser does not support service workers.");
+    }
+
+    if (!("Notification" in window)) {
+      throw new Error("This browser does not support notifications.");
+    }
+
+    fstudySW = await navigator.serviceWorker.register(
+      "/sw.js",
+      { scope: "/" }
+    );
+
+    await navigator.serviceWorker.ready;
+
+    return fstudySW;
+  }
+
+  // Ask permission only after the student clicks
+  enableNotificationBtn.addEventListener("click", async () => {
+
+    try {
+
+      enableNotificationBtn.disabled = true;
+      enableNotificationBtn.textContent = "Setting up...";
+
+      await registerFstudySW();
+
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") {
+        throw new Error(
+          "Notification permission was not granted. Check your browser settings."
+        );
+      }
+
+      enableNotificationBtn.textContent = "Notifications Enabled";
+      testNotificationBtn.disabled = false;
+
+      showStatus(
+        "Notifications are enabled on this device.",
+        "success"
+      );
+
+    } catch (error) {
+
+      console.error("Notification setup error:", error);
+
+      enableNotificationBtn.disabled = false;
+      enableNotificationBtn.textContent = "Enable Notifications";
+
+      showStatus(error.message, "error");
+    }
+
+  });
+
+  // Display a notification using the service worker
+  async function showFstudyNotification(title, body) {
+
+    if (!fstudySW) {
+      await registerFstudySW();
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+
+    await registration.showNotification(title, {
+      body,
+      icon: "/favicon.ico",
+      badge: "/favicon.ico",
+      tag: "fstudy-note-test",
+      renotify: true,
+      data: {
+        url: "/study"
+      }
+    });
+  }
+
+  // One-minute notification test
+  testNotificationBtn.addEventListener("click", async () => {
+
+    if (Notification.permission !== "granted") {
+      showStatus("Please enable notifications first.", "error");
+      return;
+    }
+
+    if (notificationTimer) {
+      clearInterval(notificationTimer);
+      notificationTimer = null;
+    }
+
+    testNotificationBtn.disabled = true;
+
+    const duration = 60 * 1000;
+    const startTime = Date.now();
+
+    async function updateTestNotification() {
+
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(
+        0,
+        Math.ceil((duration - elapsed) / 1000)
+      );
+
+      const progress = Math.min(
+        100,
+        Math.floor((elapsed / duration) * 100)
+      );
+
+      if (remaining <= 0) {
+
+        clearInterval(notificationTimer);
+        notificationTimer = null;
+
+        await showFstudyNotification(
+          "FStudy — Test completed",
+          "Your one-minute notification test has finished successfully. 100%"
+        );
+
+        showStatus(
+          "Notification test completed.",
+          "success"
+        );
+
+        testNotificationBtn.disabled = false;
+        return;
+      }
+
+      await showFstudyNotification(
+        "FStudy — Processing your notes",
+        `FAI is working... ${progress}% complete. ${remaining} seconds remaining.`
+      );
+
+    }
+
+    try {
+
+      await updateTestNotification();
+
+      notificationTimer = setInterval(() => {
+        updateTestNotification().catch(error => {
+          console.error("Notification update failed:", error);
+        });
+      }, 5000);
+
+      showStatus(
+        "One-minute notification test is running.",
+        "info"
+      );
+
+    } catch (error) {
+
+      console.error("Notification test error:", error);
+
+      showStatus(error.message, "error");
+      testNotificationBtn.disabled = false;
+    }
+
+  });
+
+
   /* =========================
      INDEXEDDB SETTINGS
   ========================= */
