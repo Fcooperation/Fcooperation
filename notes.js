@@ -26,61 +26,105 @@ document.addEventListener("DOMContentLoaded", () => {
 
   
   /* =========================
-     FSTUDY NOTIFICATIONS
+     FSTUDY PUSH NOTIFICATIONS
   ========================= */
 
-  let fstudySW = null;
-  let notificationTimer = null;
+  const VAPID_PUBLIC_KEY =
+    "BBRjMGmq-zTLGpmms-STAzaAqrxoc4SryNPfRZMlKg_YfnUw4t-Ax3ddX7Sj76QAEUPGfeWv5LXViXcZ7bKvx_4";
 
-  // Create notification controls
-  const notificationControls = document.createElement("div");
+  // Keep a stable ID for this browser installation
+  let deviceId = localStorage.getItem("fstudy_device_id");
 
-  notificationControls.style.display = "flex";
-  notificationControls.style.flexWrap = "wrap";
-  notificationControls.style.gap = "10px";
-  notificationControls.style.margin = "15px 0";
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem("fstudy_device_id", deviceId);
+  }
 
-  const enableNotificationBtn = document.createElement("button");
-  enableNotificationBtn.type = "button";
-  enableNotificationBtn.textContent = "Enable Notifications";
+  // Convert the VAPID key for the browser Push API
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - base64String.length % 4) % 4);
 
-  const testNotificationBtn = document.createElement("button");
-  testNotificationBtn.type = "button";
-  testNotificationBtn.textContent = "Test 1-Minute Notification";
-  testNotificationBtn.disabled = true;
+    const base64 = (base64String + padding)
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
 
-  notificationControls.append(
-    enableNotificationBtn,
-    testNotificationBtn
-  );
+    const rawData = atob(base64);
 
-  generateBtn.parentElement.insertBefore(
-    notificationControls,
-    generateBtn
-  );
+    return Uint8Array.from(
+      [...rawData].map(char => char.charCodeAt(0))
+    );
+  }
 
-  // Register the service worker
-  async function registerFstudySW() {
+  // Register service worker and subscribe
+  async function enableFstudyPush() {
 
     if (!("serviceWorker" in navigator)) {
-      throw new Error("This browser does not support service workers.");
+      throw new Error("Service workers are not supported.");
+    }
+
+    if (!("PushManager" in window)) {
+      throw new Error("Push notifications are not supported.");
     }
 
     if (!("Notification" in window)) {
-      throw new Error("This browser does not support notifications.");
+      throw new Error("Notifications are not supported.");
     }
 
-    fstudySW = await navigator.serviceWorker.register(
-      "/sw.js",
-      { scope: "/" }
-    );
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      throw new Error("Notification permission was not granted.");
+    }
+
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/"
+    });
 
     await navigator.serviceWorker.ready;
 
-    return fstudySW;
+    let subscription = await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const response = await fetch(
+      window.CONFIG.API_URL + "/save-push-subscription",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          device_id: deviceId,
+          subscription: subscription.toJSON()
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Could not save push subscription.");
+    }
+
+    return true;
   }
 
-  // Ask permission only after the student clicks
+  // Create the enable button
+  const enableNotificationBtn = document.createElement("button");
+
+  enableNotificationBtn.type = "button";
+  enableNotificationBtn.textContent = "Enable Notifications";
+
+  generateBtn.parentElement.insertBefore(
+    enableNotificationBtn,
+    generateBtn
+  );
+
   enableNotificationBtn.addEventListener("click", async () => {
 
     try {
@@ -88,138 +132,28 @@ document.addEventListener("DOMContentLoaded", () => {
       enableNotificationBtn.disabled = true;
       enableNotificationBtn.textContent = "Setting up...";
 
-      await registerFstudySW();
-
-      const permission = await Notification.requestPermission();
-
-      if (permission !== "granted") {
-        throw new Error(
-          "Notification permission was not granted. Check your browser settings."
-        );
-      }
+      await enableFstudyPush();
 
       enableNotificationBtn.textContent = "Notifications Enabled";
-      testNotificationBtn.disabled = false;
 
       showStatus(
-        "Notifications are enabled on this device.",
+        "This device is registered for FStudy notifications.",
         "success"
       );
 
     } catch (error) {
 
-      console.error("Notification setup error:", error);
+      console.error("FStudy push setup error:", error);
 
       enableNotificationBtn.disabled = false;
       enableNotificationBtn.textContent = "Enable Notifications";
 
       showStatus(error.message, "error");
+
     }
 
   });
 
-  // Display a notification using the service worker
-  async function showFstudyNotification(title, body) {
-
-    if (!fstudySW) {
-      await registerFstudySW();
-    }
-
-    const registration = await navigator.serviceWorker.ready;
-
-    await registration.showNotification(title, {
-      body,
-      icon: "/favicon.ico",
-      badge: "/favicon.ico",
-      tag: "fstudy-note-test",
-      renotify: true,
-      data: {
-        url: "/study"
-      }
-    });
-  }
-
-  // One-minute notification test
-  testNotificationBtn.addEventListener("click", async () => {
-
-    if (Notification.permission !== "granted") {
-      showStatus("Please enable notifications first.", "error");
-      return;
-    }
-
-    if (notificationTimer) {
-      clearInterval(notificationTimer);
-      notificationTimer = null;
-    }
-
-    testNotificationBtn.disabled = true;
-
-    const duration = 60 * 1000;
-    const startTime = Date.now();
-
-    async function updateTestNotification() {
-
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(
-        0,
-        Math.ceil((duration - elapsed) / 1000)
-      );
-
-      const progress = Math.min(
-        100,
-        Math.floor((elapsed / duration) * 100)
-      );
-
-      if (remaining <= 0) {
-
-        clearInterval(notificationTimer);
-        notificationTimer = null;
-
-        await showFstudyNotification(
-          "FStudy — Test completed",
-          "Your one-minute notification test has finished successfully. 100%"
-        );
-
-        showStatus(
-          "Notification test completed.",
-          "success"
-        );
-
-        testNotificationBtn.disabled = false;
-        return;
-      }
-
-      await showFstudyNotification(
-        "FStudy — Processing your notes",
-        `FAI is working... ${progress}% complete. ${remaining} seconds remaining.`
-      );
-
-    }
-
-    try {
-
-      await updateTestNotification();
-
-      notificationTimer = setInterval(() => {
-        updateTestNotification().catch(error => {
-          console.error("Notification update failed:", error);
-        });
-      }, 5000);
-
-      showStatus(
-        "One-minute notification test is running.",
-        "info"
-      );
-
-    } catch (error) {
-
-      console.error("Notification test error:", error);
-
-      showStatus(error.message, "error");
-      testNotificationBtn.disabled = false;
-    }
-
-  });
 
 
   /* =========================
