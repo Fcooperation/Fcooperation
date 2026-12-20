@@ -58,101 +58,65 @@ document.addEventListener("DOMContentLoaded", () => {
   // Register service worker and subscribe
   async function enableFstudyPush() {
 
-    if (!("serviceWorker" in navigator)) {
-      throw new Error("Service workers are not supported.");
-    }
-
-    if (!("PushManager" in window)) {
-      throw new Error("Push notifications are not supported.");
-    }
-
-    if (!("Notification" in window)) {
-      throw new Error("Notifications are not supported.");
-    }
-
-    const permission = await Notification.requestPermission();
-
-    if (permission !== "granted") {
-      throw new Error("Notification permission was not granted.");
-    }
-
-    const registration = await navigator.serviceWorker.register("/sw.js", {
-      scope: "/"
-    });
-
-    await navigator.serviceWorker.ready;
-
-    let subscription = await registration.pushManager.getSubscription();
-
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-      });
-    }
-
-    const response = await fetch(
-      window.CONFIG.API_URL + "/save-push-subscription",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          device_id: deviceId,
-          subscription: subscription.toJSON()
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Could not save push subscription.");
-    }
-
-    return true;
+  if (!("serviceWorker" in navigator)) {
+    return false;
   }
 
-  // Create the enable button
-  const enableNotificationBtn = document.createElement("button");
+  if (!("PushManager" in window)) {
+    return false;
+  }
 
-  enableNotificationBtn.type = "button";
-  enableNotificationBtn.textContent = "Enable Notifications";
+  if (!("Notification" in window)) {
+    return false;
+  }
 
-  generateBtn.parentElement.insertBefore(
-    enableNotificationBtn,
-    generateBtn
+  let permission = Notification.permission;
+
+  if (permission !== "granted") {
+    permission = await Notification.requestPermission();
+  }
+
+  if (permission !== "granted") {
+    return false;
+  }
+
+  const registration = await navigator.serviceWorker.register("/sw.js", {
+    scope: "/"
+  });
+
+  await navigator.serviceWorker.ready;
+
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+    });
+  }
+
+  const response = await fetch(
+    window.CONFIG.API_URL + "/save-push-subscription",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        device_id: deviceId,
+        subscription: subscription.toJSON()
+      })
+    }
   );
 
-  enableNotificationBtn.addEventListener("click", async () => {
+  const result = await response.json();
 
-    try {
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Could not save subscription.");
+  }
 
-      enableNotificationBtn.disabled = true;
-      enableNotificationBtn.textContent = "Setting up...";
-
-      await enableFstudyPush();
-
-      enableNotificationBtn.textContent = "Notifications Enabled";
-
-      showStatus(
-        "This device is registered for FStudy notifications.",
-        "success"
-      );
-
-    } catch (error) {
-
-      console.error("FStudy push setup error:", error);
-
-      enableNotificationBtn.disabled = false;
-      enableNotificationBtn.textContent = "Enable Notifications";
-
-      showStatus(error.message, "error");
-
-    }
-
-  });
+  return true;
+  }
 
 
 
@@ -763,17 +727,67 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-
     generateBtn.disabled = true;
 
-    buttonText.textContent = "Sending to FAI...";
+buttonText.textContent = "Enabling notifications...";
+
+showStatus(
+  "Enabling notifications...",
+  "info"
+);
+
+faiResult.hidden = true;
+
+
+/* =========================
+   ENABLE PUSH NOTIFICATIONS
+========================= */
+
+try {
+
+  const enabled = await enableFstudyPush();
+
+  if (enabled) {
 
     showStatus(
-      "FAI is studying your materials...",
+      "Notifications enabled. Preparing your materials...",
+      "success"
+    );
+
+  } else {
+
+    showStatus(
+      "Notifications unavailable. FAI will continue without them.",
       "info"
     );
 
-    faiResult.hidden = true;
+  }
+
+} catch (error) {
+
+  console.warn(
+    "Push notification setup failed:",
+    error
+  );
+
+  showStatus(
+    "Could not enable notifications. FAI will continue.",
+    "info"
+  );
+
+}
+
+
+/* =========================
+   SEND TO FAI
+========================= */
+
+buttonText.textContent = "Sending to FAI...";
+
+showStatus(
+  "FAI is studying your materials...",
+  "info"
+);
 
 
     try {
@@ -782,8 +796,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       formData.append("topic", topicValue);
 
-      formData.append("note_content", contentValue);
+formData.append("note_content", contentValue);
 
+formData.append("device_id", deviceId);
 
       /* Attach uploaded files */
 
@@ -801,6 +816,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
       buttonText.textContent = "Generating sections...";
+      
 
 
       /* Send to dedicated FAI endpoint */
@@ -960,6 +976,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       buttonText.textContent = "Generated successfully";
+      generateBtn.disabled = false;
 
 
     } catch (error) {
