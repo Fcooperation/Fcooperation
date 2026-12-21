@@ -608,3 +608,29 @@ button {
   font-size: 23px;
   color: #1d9bf0;
 }
+#top-bar {
+  position: relative;
+}
+
+#view-notes-btn {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  transform: translateY(-50%);
+
+  background: #1d9bf0;
+  color: #ffffff;
+
+  padding: 10px 18px;
+  border-radius: 30px;
+
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+
+  transition: background 0.2s ease;
+}
+
+#view-notes-btn:hover {
+  background: #1d9bf0;
+}
