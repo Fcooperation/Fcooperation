@@ -1102,12 +1102,6 @@ cancelFaiBtn.addEventListener(
       "hidden"
     );
 
-
-    /* Close menu */
-    faiMenu.classList.add(
-      "hidden"
-    );
-
   }
 );
 
