@@ -879,6 +879,12 @@ return;
           faiMenu.className =
             "fai-menu hidden";
 
+          /* =========================
+   FAI CANCELLATION STATE
+========================= */
+
+let faiRequestCancelled = false;
+
         /* =========================
    REGISTER FIRST FAI MENU
 ========================= */
@@ -1088,16 +1094,23 @@ cancelFaiBtn.addEventListener(
   "click",
   () => {
 
-    /* Remove FAI output */
+    /* MARK REQUEST AS CANCELLED */
+
+    faiRequestCancelled = true;
+
+
+    /* REMOVE FAI OUTPUT */
+
     faiMenu.querySelectorAll(
-  ".fai-summary, .fai-loading, .fai-error, .fai-quiz, .fai-translation"
-)
+      ".fai-summary, .fai-loading, .fai-error, .fai-quiz, .fai-translation, .fai-chat"
+    )
       .forEach(
         element => element.remove()
       );
 
 
-    /* Restore action buttons */
+    /* RESTORE ACTION BUTTONS */
+
     faiActions.classList.remove(
       "hidden"
     );
@@ -1110,18 +1123,21 @@ cancelFaiBtn.addEventListener(
           ========================= */
 
           summarizeBtn.addEventListener(
-            "click",
-            async () => {
+  "click",
+  async () => {
 
-              await summarizeSection(
-                section,
-                faiMenu,
-                faiActions,
-                summarizeBtn
-              );
+    faiRequestCancelled = false;
 
-            }
-          );
+    await summarizeSection(
+      section,
+      faiMenu,
+      faiActions,
+      summarizeBtn,
+      () => faiRequestCancelled
+    );
+
+  }
+);
 
 
           /* =========================
@@ -1132,11 +1148,14 @@ cancelFaiBtn.addEventListener(
   "click",
   async () => {
 
+    faiRequestCancelled = false;
+
     await quizSection(
       section,
       faiMenu,
       faiActions,
-      quizBtn
+      quizBtn,
+      () => faiRequestCancelled
     );
 
   }
@@ -1147,10 +1166,13 @@ cancelFaiBtn.addEventListener(
   "click",
   () => {
 
+    faiRequestCancelled = false;
+
     openAskFai(
       section,
       faiMenu,
-      faiActions
+      faiActions,
+      () => faiRequestCancelled
     );
 
   }
@@ -1164,16 +1186,18 @@ translateBtn.addEventListener(
   "click",
   async () => {
 
+    faiRequestCancelled = false;
+
     await translateSection(
       section,
       faiMenu,
       faiActions,
-      translateBtn
+      translateBtn,
+      () => faiRequestCancelled
     );
 
   }
 );
-
           /* =========================
              APPEND
           ========================= */
@@ -1329,7 +1353,8 @@ async function summarizeSection(
   section,
   faiMenu,
   faiActions,
-  summarizeBtn
+  summarizeBtn,
+  isCancelled
 ) {
 
   const sectionContent =
@@ -1442,7 +1467,10 @@ ${sectionContent}`,
         }
       );
 
-
+if (isCancelled()) {
+  return;
+}
+    
     if (!response.ok) {
 
       throw new Error(
@@ -1486,6 +1514,9 @@ ${sectionContent}`,
       } =
         await reader.read();
 
+      if (isCancelled()) {
+  return;
+      }
 
       if (done) {
         break;
@@ -1664,7 +1695,11 @@ faiMenu.appendChild(
 
   } catch (err) {
 
-    loadingText.remove();
+  loadingText.remove();
+
+  if (isCancelled()) {
+    return;
+  }
 
 
     const errorElement =
@@ -1715,7 +1750,8 @@ async function translateSection(
   section,
   faiMenu,
   faiActions,
-  translateBtn
+  translateBtn,
+  isCancelled
 ) {
 
   const sectionContent =
@@ -1835,6 +1871,9 @@ ${sectionContent}`,
         }
       );
 
+    if (isCancelled()) {
+  return;
+    }
 
     if (!response.ok) {
 
@@ -1876,6 +1915,10 @@ ${sectionContent}`,
         done
       } =
         await reader.read();
+
+      if (isCancelled()) {
+  return;
+      }
 
 
       if (done) {
@@ -2004,7 +2047,10 @@ ${sectionContent}`,
 
     loadingText.remove();
 
-
+if (isCancelled()) {
+  return;
+}
+    
     if (!translation.trim()) {
 
       throw new Error(
@@ -2128,7 +2174,8 @@ async function quizSection(
   section,
   faiMenu,
   faiActions,
-  quizBtn
+  quizBtn,
+  isCancelled
 ) {
 
   const sectionContent =
@@ -3072,7 +3119,8 @@ function renderQuizResults(
 async function openAskFai(
   section,
   faiMenu,
-  faiActions
+  faiActions,
+  isCancelled
 ) {
 
   const sectionContent =
@@ -3416,6 +3464,9 @@ ${question}`;
           }
         );
 
+      if (isCancelled()) {
+  return;
+}
 
       if (!response.ok) {
 
@@ -3459,6 +3510,10 @@ ${question}`;
           done
         } =
           await reader.read();
+
+        if (isCancelled()) {
+  return;
+        }
 
 
         if (done) {
@@ -3629,7 +3684,11 @@ ${question}`;
 
     } catch (err) {
 
-      faiMessage.remove();
+  faiMessage.remove();
+
+  if (isCancelled()) {
+    return;
+  }
 
 
       const errorElement =
